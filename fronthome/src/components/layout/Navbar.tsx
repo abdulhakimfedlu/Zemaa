@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { brand, hero, navItems } from '../../data/home'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
+import { ThemeToggle } from './ThemeToggle'
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
@@ -20,7 +21,7 @@ export function Navbar() {
           <a
             key={item.label}
             href={item.href}
-            className="flex items-center gap-2 text-base tracking-tight transition-colors hover:text-white/60"
+            className="flex items-center gap-2 text-base tracking-tight transition-colors hover:text-main/60"
           >
             {item.label}
             {item.hasMenu && <Icon name="chevron" />}
@@ -28,36 +29,38 @@ export function Navbar() {
         ))}
       </nav>
 
-      <a
-        href={hero.cta.href}
-        className="hidden h-11 w-[152px] items-center justify-center rounded-full bg-white font-medium tracking-tight text-black transition-colors hover:bg-white/85 lg:flex"
-      >
-        {hero.cta.label}
-      </a>
-
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="mobile-menu"
-        aria-label={open ? 'Close menu' : 'Open menu'}
-        onClick={() => setOpen(!open)}
-        className="grid h-11 w-11 place-items-center rounded-full border border-white/15 lg:hidden"
-      >
-        <Icon name={open ? 'close' : 'menu'} className="h-5 w-5" />
-      </button>
+      <div className="flex items-center gap-3">
+        <ThemeToggle />
+        <a
+          href={hero.cta.href}
+          className="hidden h-11 w-[152px] items-center justify-center rounded-full bg-main font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
+        >
+          {hero.cta.label}
+        </a>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          onClick={() => setOpen(!open)}
+          className="grid h-11 w-11 place-items-center rounded-full border border-main/15 lg:hidden"
+        >
+          <Icon name={open ? 'close' : 'menu'} className="h-5 w-5" />
+        </button>
+      </div>
 
       {open && (
         <nav
           id="mobile-menu"
           aria-label="Mobile"
-          className="absolute inset-x-5 top-full mt-3 flex flex-col rounded-2xl border border-white/10 bg-[#0c0c0c] p-3 sm:inset-x-8 lg:hidden"
+          className="absolute inset-x-5 top-full mt-3 flex flex-col rounded-2xl border border-main/10 bg-panel p-3 sm:inset-x-8 lg:hidden"
         >
           {navItems.map((item) => (
             <a
               key={item.label}
               href={item.href}
               onClick={() => setOpen(false)}
-              className="rounded-xl px-4 py-3 hover:bg-white/5"
+              className="rounded-xl px-4 py-3 hover:bg-main/5"
             >
               {item.label}
             </a>
@@ -65,7 +68,7 @@ export function Navbar() {
           <a
             href={hero.cta.href}
             onClick={() => setOpen(false)}
-            className="mt-2 rounded-full bg-white px-4 py-3 text-center font-medium text-black"
+            className="mt-2 rounded-full bg-main px-4 py-3 text-center font-medium text-contrast"
           >
             {hero.cta.label}
           </a>

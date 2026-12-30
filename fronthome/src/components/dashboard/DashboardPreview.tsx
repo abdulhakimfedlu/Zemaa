@@ -13,7 +13,7 @@ export function DashboardPreview() {
   return (
     <div
       aria-hidden="true"
-      className="relative z-10 mx-auto flex h-[720px] max-w-[1122px] select-none rounded-t-3xl border border-white/[0.16] bg-black/50 tracking-tight backdrop-blur-2xl"
+      className="relative z-10 mx-auto flex h-[720px] max-w-[1122px] select-none rounded-t-3xl border border-main/[0.16] bg-contrast/50 tracking-tight backdrop-blur-2xl"
     >
       <EdgeLight />
 
@@ -25,7 +25,7 @@ export function DashboardPreview() {
         <div className="flex gap-3 px-3 pt-3 sm:pl-[19px]">
           <div className="min-w-0 flex-1">
             <p className="text-lg font-medium leading-6">{dashboard.title}</p>
-            <p className="mt-1 text-[11px] text-white/65">
+            <p className="mt-1 text-[11px] text-main/65">
               {dashboard.subtitle}
             </p>
 

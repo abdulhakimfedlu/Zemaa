@@ -15,18 +15,18 @@ export function AboutSection() {
           >
             {about.title}
           </h2>
-          <p className="mt-5 max-w-[540px] text-base leading-7 text-white/70 sm:text-lg">
+          <p className="mt-5 max-w-[540px] text-base leading-7 text-main/70 sm:text-lg">
             {about.description}
           </p>
           <ul className="mt-10 space-y-6">
             {about.points.map((point) => (
               <li key={point.title} className="flex gap-4">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[0.06]">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-main/15 bg-main/[0.06]">
                   <Icon name={point.icon} className="h-5 w-5" />
                 </span>
                 <div>
                   <h3 className="font-medium tracking-tight">{point.title}</h3>
-                  <p className="leading-6 text-white/65">{point.text}</p>
+                  <p className="leading-6 text-main/65">{point.text}</p>
                 </div>
               </li>
             ))}

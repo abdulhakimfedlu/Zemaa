@@ -4,13 +4,13 @@ import { TrendLabel } from '../ui/TrendLabel'
 export function AverageScoresCard() {
   return (
     <div className="glass-card hidden h-[300px] min-w-0 overflow-hidden px-5 pt-4 sm:block">
-      <div className="flex items-center gap-3 border-b border-white/[0.07] pb-3 text-[10px]">
+      <div className="flex items-center gap-3 border-b border-main/[0.07] pb-3 text-[10px]">
         <span className="mr-auto text-[13px] font-medium">Average Scores</span>
         <span className="flex items-center gap-1.5">
-          <i className="h-3 w-3 rounded bg-white" /> This term
+          <i className="h-3 w-3 rounded bg-main" /> This term
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="h-3 w-3 rounded bg-white/25" /> Last term
+          <i className="h-3 w-3 rounded bg-main/25" /> Last term
         </span>
       </div>
       <div className="mt-4 flex items-center gap-2">
@@ -22,8 +22,8 @@ export function AverageScoresCard() {
       <div className="mt-1 flex h-[130px] items-end justify-between">
         {averageScores.subjects.map((subject, index) => (
           <div key={index} className="flex h-full items-end gap-0.5">
-            <i className="w-3 bg-gradient-to-b from-white to-white/60" style={{ height: `${subject.thisTerm}%` }} />
-            <i className="w-3 bg-white/20" style={{ height: `${subject.lastTerm}%` }} />
+            <i className="w-3 bg-gradient-to-b from-main to-main/60" style={{ height: `${subject.thisTerm}%` }} />
+            <i className="w-3 bg-main/20" style={{ height: `${subject.lastTerm}%` }} />
           </div>
         ))}
       </div>

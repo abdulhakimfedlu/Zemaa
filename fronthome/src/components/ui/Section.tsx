@@ -45,7 +45,7 @@ export function Section({
               {title}
             </h2>
           </div>
-          <p className={`text-base leading-7 text-white/70 sm:text-lg ${split ? '' : 'mt-4'}`}>
+          <p className={`text-base leading-7 text-main/70 sm:text-lg ${split ? '' : 'mt-4'}`}>
             {description}
           </p>
         </div>

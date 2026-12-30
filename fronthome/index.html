@@ -6,6 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Zema Learn | The ERP built for high schools</title>
     <meta name="description" content="Zema Learn connects high school students, parents, teachers and administrators, so classes, assignments and grades stay in one place." />
+    <script>
+      // Before the first paint, so a visitor who chose white never sees a black flash.
+      try {
+        if (localStorage.getItem('zema-theme') === 'white') document.documentElement.dataset.theme = 'white'
+      } catch {
+        // Storage can be blocked. The page then starts black.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

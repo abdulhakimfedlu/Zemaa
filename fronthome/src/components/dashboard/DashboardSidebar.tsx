@@ -12,7 +12,7 @@ const items: { label: string; icon: IconName; active?: boolean; badge?: number; 
 
 export function DashboardSidebar() {
   return (
-    <div className="hidden w-[194px] shrink-0 border-r border-white/10 md:block">
+    <div className="hidden w-[194px] shrink-0 border-r border-main/10 md:block">
       <div className="flex h-[68px] items-center pl-6">
         <Logo size="sm" />
       </div>
@@ -22,17 +22,17 @@ export function DashboardSidebar() {
           <li
             key={item.label}
             className={`relative flex h-[50px] items-center gap-2.5 pl-6 text-[13px] ${
-              item.active ? 'font-medium text-white' : 'text-white/55'
+              item.active ? 'font-medium text-main' : 'text-main/55'
             }`}
           >
             {item.active && (
-              <span className="absolute left-0 h-8 w-1 rounded-r-full bg-white" />
+              <span className="absolute left-0 h-8 w-1 rounded-r-full bg-main" />
             )}
-            <Icon name={item.icon} className={`h-[18px] w-[18px] ${item.active ? 'text-white' : ''}`} />
+            <Icon name={item.icon} className={`h-[18px] w-[18px] ${item.active ? 'text-main' : ''}`} />
             {item.label}
             {item.hasMenu && <Icon name="chevron" className="ml-auto mr-7 h-4 w-4" />}
             {item.badge && (
-              <span className="rounded-full bg-white px-2 text-[10px] font-semibold leading-[18px] text-black">
+              <span className="rounded-full bg-main px-2 text-[10px] font-semibold leading-[18px] text-contrast">
                 {item.badge}
               </span>
             )}

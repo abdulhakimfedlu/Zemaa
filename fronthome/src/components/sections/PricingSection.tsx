@@ -17,7 +17,7 @@ export function PricingSection() {
           <PlanCard key={plan.name} plan={plan} />
         ))}
       </ul>
-      <p className="mt-12 text-center text-white/80">{pricing.note}</p>
+      <p className="mt-12 text-center text-main/80">{pricing.note}</p>
     </Section>
   )
 }
