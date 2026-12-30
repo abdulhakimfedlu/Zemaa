@@ -2,16 +2,25 @@ import { getRequests } from '../api/ownerApi'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { TextLink } from '../components/ui/Link'
 import { PageHeader } from '../components/ui/PageHeader'
+import { RequestFlags } from '../components/ui/RequestFlags'
 import { Loaded, type EmptyText } from '../components/ui/States'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { Tabs } from '../components/ui/Tabs'
 import { formatDate } from '../lib/format'
 import { requestListPath, requestTabs } from '../lib/requestTabs'
 import { useData } from '../lib/useData'
-import type { JoinRequest, RequestStatus } from '../types'
+import type { RequestDetails, RequestStatus } from '../types'
 
-const columns: Column<JoinRequest>[] = [
-  { header: 'School', cell: (request) => <TextLink to={`/requests/${request.id}`}>{request.name}</TextLink> },
+const columns: Column<RequestDetails>[] = [
+  {
+    header: 'School',
+    cell: (request) => (
+      <>
+        <TextLink to={`/requests/${request.id}`}>{request.name}</TextLink>
+        <RequestFlags duplicate={request.matches.length > 0} blocked={!!request.blocked} />
+      </>
+    ),
+  },
   { header: 'City', cell: (request) => request.city },
   { header: 'Person', cell: (request) => request.personName },
   { header: 'Students', cell: (request) => request.studentCount.toLocaleString('en') },

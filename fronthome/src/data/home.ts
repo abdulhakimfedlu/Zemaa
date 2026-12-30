@@ -15,11 +15,9 @@ export const navItems: NavItem[] = [
 export const hero = {
   badge: 'The ERP built for high schools.',
   titleLines: ['Your Whole School.', 'Connected in One Place.'],
-  /** The end of the second title line, shown on a solid block. */
-  highlight: 'One Place.',
   description:
     'Zema Learn connects students, parents, teachers and administrators, so classes, assignments and grades move together without the paperwork.',
-  cta: { label: 'Get Started', href: '#get-started' },
+  cta: { label: 'Register your school', href: '/register-school' },
 }
 
 export type Trend = { direction: 'up' | 'down'; value: string }

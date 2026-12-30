@@ -1,5 +1,7 @@
 import { useEffect } from 'react'
 import { getRequest, markNotificationsRead } from '../api/ownerApi'
+import { BlockSender } from '../components/requests/BlockSender'
+import { DuplicatePanel } from '../components/requests/DuplicatePanel'
 import { RequestChecklist } from '../components/requests/RequestChecklist'
 import { RequestConversation } from '../components/requests/RequestConversation'
 import { RequestNotes } from '../components/requests/RequestNotes'
@@ -10,6 +12,7 @@ import { Notice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { Loaded } from '../components/ui/States'
+import { RequestFlags } from '../components/ui/RequestFlags'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { formatDateTime } from '../lib/format'
 import { requestListPath } from '../lib/requestTabs'
@@ -31,10 +34,34 @@ export function RequestPage({ id }: { id: string }) {
         <>
           <PageHeader
             title={request.name}
-            text={<StatusLabel status={request.status} />}
+            text={
+              <>
+                <StatusLabel status={request.status} />
+                <RequestFlags duplicate={request.matches.length > 0} blocked={!!request.blocked} />
+              </>
+            }
             back={{ to: requestListPath(request.status), label: 'Join requests' }}
           />
 
+          {request.combinedInto && (
+            <div className="mb-5">
+              <Notice>
+                You combined this request with another one. <TextLink to={`/requests/${request.combinedInto}`}>Open the request that stayed</TextLink>
+              </Notice>
+            </div>
+          )}
+          {request.disputes?.map((dispute) => (
+            <div key={dispute.id} className="mb-5">
+              <Notice tone="pending">
+                Someone says they are from this school and did not send this request: {dispute.email}, {dispute.phone} ({formatDateTime(dispute.at)}).
+              </Notice>
+            </div>
+          ))}
+          {request.matches.length > 0 && (
+            <div className="mb-5">
+              <DuplicatePanel request={request} />
+            </div>
+          )}
           {request.schoolId && (
             <div className="mb-5">
               <Notice>
@@ -65,6 +92,8 @@ export function RequestPage({ id }: { id: string }) {
                     ['City', request.city],
                     ['Phone', request.phone],
                     ['Email', request.email],
+                    ['License number', request.licenseNumber],
+                    ['Mobile number', request.personPhone],
                     ['Number of students', request.studentCount.toLocaleString('en')],
                     ['Date sent', formatDateTime(request.sentAt)],
                     ['Person', request.personName],
@@ -88,8 +117,9 @@ export function RequestPage({ id }: { id: string }) {
               <RequestConversation request={request} />
             </div>
             <div className="space-y-5">
-              <RequestChecklist request={request} />
+              {!request.combinedInto && <RequestChecklist request={request} />}
               <RequestNotes request={request} />
+              <BlockSender request={request} />
             </div>
           </div>
         </>

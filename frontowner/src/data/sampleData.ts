@@ -40,10 +40,10 @@ const noChecks: RequestChecks = { license: false, phone: false, person: false }
 const allChecks: RequestChecks = { license: true, phone: true, person: true }
 
 const requests: JoinRequest[] = [
-  { id: 'request-1', status: 'New', sentAt: '2026-12-29T15:20:00', name: 'Papyrus Bay School', city: 'Bahir Dar', phone: '+251 900 000 111', email: 'office@papyrusbay.example', studentCount: 400, personName: 'Tigist Orlan', personPosition: 'School director', license: license('papyrus-bay-license.pdf'), checks: noChecks, messages: [], notes: [] },
-  { id: 'request-2', status: 'New', sentAt: '2026-12-28T09:05:00', name: 'Copper Ridge Secondary', city: 'Dire Dawa', phone: '+251 900 000 112', email: 'office@copperridge.example', studentCount: 850, personName: 'Ermias Valdan', personPosition: 'Vice director', license: license('copper-ridge-license.pdf'), checks: noChecks, messages: [], notes: [] },
+  { id: 'request-1', status: 'New', sentAt: '2026-12-29T15:20:00', name: 'Papyrus Bay School', disputes: [{ id: 'sample-dispute-1', email: 'director@papyrusbay.example', phone: '+251 911 000 199', at: '2026-12-29T19:00:00' }], city: 'Bahir Dar', phone: '+251 900 000 111', email: 'office@papyrusbay.example', studentCount: 400, licenseNumber: 'BD-4471', personPhone: '+251 911 000 111', personName: 'Tigist Orlan', personPosition: 'School director', license: license('papyrus-bay-license.pdf'), checks: noChecks, messages: [], notes: [] },
+  { id: 'request-2', status: 'New', sentAt: '2026-12-28T09:05:00', name: 'Copper Ridge Secondary', city: 'Dire Dawa', phone: '+251 900 000 112', email: 'office@copperridge.example', studentCount: 850, licenseNumber: 'DD-2093', personPhone: '+251 911 000 112', personName: 'Ermias Valdan', personPosition: 'Vice director', license: license('copper-ridge-license.pdf'), checks: noChecks, messages: [], notes: [] },
   {
-    id: 'request-3', status: 'Checking', sentAt: '2026-12-26T11:45:00', name: 'Teff Meadow High School', city: 'Debre Birhan', phone: '+251 900 000 113', email: 'office@teffmeadow.example', studentCount: 320, personName: 'Aster Quillan', personPosition: 'Head of administration', license: license('teff-meadow-license.pdf'),
+    id: 'request-3', status: 'Checking', sentAt: '2026-12-26T11:45:00', name: 'Teff Meadow High School', city: 'Debre Birhan', phone: '+251 900 000 113', email: 'office@teffmeadow.example', studentCount: 320, licenseNumber: 'DB-7710', personPhone: '+251 911 000 113', personName: 'Aster Quillan', personPosition: 'Head of administration', license: license('teff-meadow-license.pdf'),
     checks: { license: true, phone: false, person: false },
     messages: [
       { id: 'sample-message-1', from: 'owner', text: 'Your license shows a different street. Did the school move?', at: '2026-12-27T10:00:00' },
@@ -52,13 +52,16 @@ const requests: JoinRequest[] = [
     notes: [{ id: 'sample-note-1', text: 'Call after 14:00. The office is closed in the morning.', at: '2026-12-27T10:05:00' }],
   },
   {
-    id: 'request-4', status: 'Waiting for school', sentAt: '2026-12-23T16:30:00', name: 'Juniper Gate Academy', city: 'Addis Ababa', phone: '+251 900 000 114', email: 'office@junipergate.example', studentCount: 610, personName: 'Zelalem Norvan', personPosition: 'Registrar', license: license('juniper-gate-license.pdf'),
+    id: 'request-4', status: 'Waiting for school', sentAt: '2026-12-23T16:30:00', name: 'Juniper Gate Academy', city: 'Addis Ababa', phone: '+251 900 000 114', email: 'office@junipergate.example', studentCount: 610, licenseNumber: 'AA-5538', personPhone: '+251 911 000 114', personName: 'Zelalem Norvan', personPosition: 'Registrar', license: license('juniper-gate-license.pdf'),
     checks: noChecks,
     messages: [{ id: 'sample-message-3', from: 'owner', text: 'The second page of your license is hard to read. Can you describe what it says?', at: '2026-12-24T09:40:00' }],
     notes: [],
   },
-  { id: 'request-5', status: 'Approved', sentAt: '2026-12-20T08:50:00', name: 'Cloud Terrace Secondary', city: 'Gondar', phone: '+251 900 000 108', email: 'office@cloudterrace.example', studentCount: 540, personName: 'Henok Shiferan', personPosition: 'School director', license: license('cloud-terrace-license.pdf'), checks: allChecks, messages: [], notes: [], decidedAt: '2026-12-22T10:15:00', schoolId: 'school-8' },
-  { id: 'request-6', status: 'Declined', sentAt: '2026-12-12T13:10:00', name: 'Paper Kite Tutoring', city: 'Mekelle', phone: '+251 900 000 116', email: 'office@paperkite.example', studentCount: 45, personName: 'Dagim Perran', personPosition: 'Owner', license: license('paper-kite-license.pdf'), checks: { license: true, phone: false, person: false }, messages: [], notes: [], decidedAt: '2026-12-14T09:30:00', declineReason: 'The platform is for full high schools, not tutoring centres.' },
+  { id: 'request-5', status: 'Approved', sentAt: '2026-12-20T08:50:00', name: 'Cloud Terrace Secondary', city: 'Gondar', phone: '+251 900 000 108', email: 'office@cloudterrace.example', studentCount: 540, licenseNumber: 'GD-1204', personPhone: '+251 900 000 208', personName: 'Henok Shiferan', personPosition: 'School director', license: license('cloud-terrace-license.pdf'), checks: allChecks, messages: [], notes: [], decidedAt: '2026-12-22T10:15:00', schoolId: 'school-8' },
+  // These two look like requests above: the same license number, and a similar name in the same city.
+  { id: 'request-7', status: 'New', sentAt: '2026-12-29T17:05:00', name: 'Papyrus Bay Academy', city: 'Bahir Dar', phone: '+251 900 000 117', email: 'admin@papyrus-bay.example', studentCount: 400, licenseNumber: 'bd 4471', personPhone: '+251 911 000 117', personName: 'Yordanos Belan', personPosition: 'Administrator', license: license('papyrus-license-copy.pdf'), checks: noChecks, messages: [], notes: [] },
+  { id: 'request-8', status: 'New', sentAt: '2026-12-29T18:30:00', name: 'Copper Ridge High School', city: 'Dire Dawa', phone: '+251 900 000 118', email: 'office@copper-ridge-high.example', studentCount: 300, licenseNumber: 'DD-8841', personPhone: '+251 911 000 118', personName: 'Mekdes Arlon', personPosition: 'Director', license: license('copper-ridge-high-license.pdf'), checks: noChecks, messages: [], notes: [] },
+  { id: 'request-6', status: 'Declined', sentAt: '2026-12-12T13:10:00', name: 'Paper Kite Tutoring', city: 'Mekelle', phone: '+251 900 000 116', email: 'office@paperkite.example', studentCount: 45, licenseNumber: 'MK-0067', personPhone: '+251 911 000 116', personName: 'Dagim Perran', personPosition: 'Owner', license: license('paper-kite-license.pdf'), checks: { license: true, phone: false, person: false }, messages: [], notes: [], decidedAt: '2026-12-14T09:30:00', declineReason: 'The platform is for full high schools, not tutoring centres.' },
 ]
 
 /** Notifications the owner has already opened. The rest count as unread. */
@@ -70,4 +73,6 @@ export const sampleData: Database = {
   payments,
   requests,
   readNotificationIds,
+  blocked: [],
+  notDuplicates: [],
 }

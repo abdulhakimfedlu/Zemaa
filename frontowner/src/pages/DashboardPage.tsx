@@ -4,6 +4,7 @@ import { TextLink } from '../components/ui/Link'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { Loaded } from '../components/ui/States'
+import { RequestFlags } from '../components/ui/RequestFlags'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { formatDate } from '../lib/format'
 import { useData } from '../lib/useData'
@@ -48,6 +49,7 @@ export function DashboardPage() {
                     <li key={request.id} className={row}>
                       <span>
                         <TextLink to={`/requests/${request.id}`}>{request.name}</TextLink>
+                        <RequestFlags duplicate={request.matches.length > 0} blocked={!!request.blocked} />
                         <span className="block text-sm text-faint">
                           {request.city}, sent {formatDate(request.sentAt)}
                         </span>

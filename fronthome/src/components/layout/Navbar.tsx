@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { links } from '../../data/register'
 import { brand, hero, navItems } from '../../data/home'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
@@ -8,19 +9,19 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="nav-shell relative z-30 mx-auto flex max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 xl:px-[74px]">
-      <a href="#home" className="flex h-11 items-center" aria-label={`${brand} home`}>
+    <header className="nav-shell relative z-30 mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 xl:px-[74px]">
+      <a href="/#home" className="flex h-11 items-center" aria-label={`${brand} home`}>
         <Logo />
       </a>
 
       <nav
         aria-label="Main"
-        className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 lg:flex"
+        className="hidden items-center gap-6 lg:flex xl:absolute xl:left-1/2 xl:-translate-x-1/2 xl:gap-8"
       >
         {navItems.map((item) => (
           <a
             key={item.label}
-            href={item.href}
+            href={`/${item.href}`}
             className="flex items-center gap-2 text-base tracking-tight transition-colors hover:text-main/60"
           >
             {item.label}
@@ -31,9 +32,12 @@ export function Navbar() {
 
       <div className="flex items-center gap-3">
         <ThemeToggle />
+        <a href={links.login} className="hidden h-11 items-center px-2 font-medium tracking-tight hover:text-main/60 lg:flex">
+          Log in
+        </a>
         <a
           href={hero.cta.href}
-          className="hidden h-11 w-[152px] items-center justify-center rounded-full bg-main font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
+          className="hidden h-11 items-center justify-center whitespace-nowrap rounded-full bg-main px-5 font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
         >
           {hero.cta.label}
         </a>
@@ -55,22 +59,16 @@ export function Navbar() {
           aria-label="Mobile"
           className="absolute inset-x-5 top-full mt-3 flex flex-col rounded-2xl border border-main/10 bg-panel p-3 sm:inset-x-8 lg:hidden"
         >
+          <a href={hero.cta.href} className="mb-2 rounded-full bg-main px-4 py-3 text-center font-medium text-contrast">
+            {hero.cta.label}
+          </a>
           {navItems.map((item) => (
-            <a
-              key={item.label}
-              href={item.href}
-              onClick={() => setOpen(false)}
-              className="rounded-xl px-4 py-3 hover:bg-main/5"
-            >
+            <a key={item.label} href={`/${item.href}`} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 hover:bg-main/5">
               {item.label}
             </a>
           ))}
-          <a
-            href={hero.cta.href}
-            onClick={() => setOpen(false)}
-            className="mt-2 rounded-full bg-main px-4 py-3 text-center font-medium text-contrast"
-          >
-            {hero.cta.label}
+          <a href={links.login} className="rounded-xl border-t border-main/10 px-4 py-3 hover:bg-main/5">
+            Log in
           </a>
         </nav>
       )}

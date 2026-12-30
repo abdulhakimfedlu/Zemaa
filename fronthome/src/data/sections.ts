@@ -88,8 +88,6 @@ export const roles: {
 export const registerSchool = {
   title: 'Register your school',
   text: 'Bring your school to Zema Learn. We check every request before a school can start.',
-  formText: 'Tell us about your school and who we should talk to.',
-  sent: 'We received your request. We will contact you by email.',
 }
 
 /** Placeholder plans. Replace them with the real prices before launch. */

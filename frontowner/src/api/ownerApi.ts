@@ -1,6 +1,7 @@
 import { sampleData } from '../data/sampleData'
 import { notifyChange } from '../lib/changes'
 import { dayOf } from '../lib/format'
+import { matchReasons, pairKey, phoneKey } from '../lib/duplicates'
 import { paymentStatusOn } from '../lib/payments'
 import type {
   DashboardData,
@@ -11,6 +12,7 @@ import type {
   Payment,
   Profile,
   RequestChecks,
+  RequestDetails,
   School,
   SchoolDetails,
   SchoolPageData,
@@ -31,7 +33,7 @@ import { ApiError } from './errors'
  *   ?preview=loading   ?preview=empty   ?preview=error
  */
 
-const storageKey = 'zema-owner-preview-data-3'
+const storageKey = 'zema-owner-preview-data-4'
 
 function loadDatabase(): Database {
   try {
@@ -138,7 +140,20 @@ function addSchool(details: SchoolDetails, admin: FirstAdmin): School {
 }
 
 /** The owner's turn. While we wait for the school, there is nothing to do. */
-export const needsOwner = (request: JoinRequest) => request.status === 'New' || request.status === 'Checking'
+export const needsOwner = (request: JoinRequest) => !request.combinedInto && (request.status === 'New' || request.status === 'Checking')
+
+const senderBlock = (request: JoinRequest) =>
+  db.blocked.find((item) => item.email.toLowerCase() === request.email.toLowerCase() || phoneKey(item.phone) === phoneKey(request.personPhone))
+
+function details(request: JoinRequest): RequestDetails {
+  const matches = request.combinedInto
+    ? []
+    : db.requests
+        .filter((other) => other.id !== request.id && !other.combinedInto && !db.notDuplicates.includes(pairKey(request.id, other.id)))
+        .map((other) => ({ request: other, reasons: matchReasons(request, other) }))
+        .filter((match) => match.reasons.length > 0)
+  return { ...request, matches, blocked: senderBlock(request) }
+}
 
 /* ---------- Dashboard ---------- */
 
@@ -154,7 +169,7 @@ export const getDashboard = (): Promise<DashboardData> =>
           suspended: count((school) => school.status === 'Suspended'),
           overdue: count((school) => school.paymentStatus === 'Overdue'),
         },
-        toCheck: db.requests.filter(needsOwner).sort((a, b) => newestFirst(b.sentAt, a.sentAt)),
+        toCheck: db.requests.filter(needsOwner).sort((a, b) => newestFirst(b.sentAt, a.sentAt)).map(details),
         toCollect: schools
           .filter((school) => school.paymentStatus === 'Overdue' || school.paymentStatus === 'Due soon')
           .sort((a, b) => (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? '')),
@@ -238,12 +253,14 @@ export const deletePayment = (id: string): Promise<void> =>
 
 /* ---------- Join requests ---------- */
 
-export const getRequests = () => read(() => [...db.requests].sort((a, b) => newestFirst(a.sentAt, b.sentAt)), [])
+export const getRequests = () =>
+  read(() => db.requests.filter((request) => !request.combinedInto).sort((a, b) => newestFirst(a.sentAt, b.sentAt)).map(details), [])
 
-export const getRequest = (id: string) => read(() => findRequest(id))
+export const getRequest = (id: string) => read(() => details(findRequest(id)))
 
 function findOpenRequest(id: string): JoinRequest {
   const request = findRequest(id)
+  if (request.combinedInto) throw new ApiError('This request was combined with another one.')
   if (request.status === 'Approved' || request.status === 'Declined') throw new ApiError('This request was already answered.')
   return request
 }
@@ -278,9 +295,10 @@ export const approveRequest = (id: string): Promise<JoinRequest> =>
   change(() => {
     const request = findOpenRequest(id)
     if (!Object.values(request.checks).every(Boolean)) throw new ApiError('Finish the checklist before you approve this school.')
-    const { name, city, phone, email, personName } = request
+    if (senderBlock(request)) throw new ApiError('This sender is blocked. Undo the block before you approve.')
+    const { name, city, phone, email, personName, personPhone } = request
     // The request does not ask for a school type or address. The owner can add them under Edit details.
-    const school = addSchool({ name, city, phone, email, type: '', address: '' }, { adminName: personName, adminEmail: email, adminPhone: phone })
+    const school = addSchool({ name, city, phone, email, type: '', address: '' }, { adminName: personName, adminEmail: email, adminPhone: personPhone })
     Object.assign(request, { status: 'Approved', decidedAt: new Date().toISOString(), schoolId: school.id })
     return request
   })
@@ -291,6 +309,40 @@ export const declineRequest = (id: string, reason: string): Promise<JoinRequest>
     const request = findOpenRequest(id)
     Object.assign(request, { status: 'Declined', decidedAt: new Date().toISOString(), declineReason: reason.trim() })
     return request
+  })
+
+/* ---------- Duplicates and blocked senders ---------- */
+
+/** Keeps the approved request, else one that is not declined, else the oldest. */
+export const combineRequests = (firstId: string, secondId: string): Promise<void> =>
+  change(() => {
+    const rank = (request: JoinRequest) => (request.status === 'Approved' ? 0 : request.status === 'Declined' ? 2 : 1)
+    const [kept, other] = [findRequest(firstId), findRequest(secondId)].sort((a, b) => rank(a) - rank(b) || newestFirst(b.sentAt, a.sentAt))
+    if (kept.id === other.id || kept.combinedInto || other.combinedInto) throw new ApiError('These requests were already combined.')
+    if (other.status === 'Approved') throw new ApiError('Both requests are approved. Remove one of the schools instead.')
+    kept.messages.push(...other.messages.splice(0))
+    kept.messages.sort((a, b) => a.at.localeCompare(b.at))
+    kept.notes.push(...other.notes.splice(0))
+    kept.disputes = [...(kept.disputes ?? []), ...(other.disputes ?? [])]
+    other.disputes = []
+    other.combinedInto = kept.id
+  })
+
+export const keepBoth = (firstId: string, secondId: string): Promise<void> =>
+  change(() => {
+    db.notDuplicates.push(pairKey(findRequest(firstId).id, findRequest(secondId).id))
+  })
+
+/* BACKEND MUST CHECK: refuse new requests and codes from a blocked email or phone. The home page cannot. */
+export const blockSender = (requestId: string, reason: string): Promise<void> =>
+  change(() => {
+    const { email, personPhone } = findRequest(requestId)
+    db.blocked.push({ id: newId('block'), email, phone: personPhone, reason: reason.trim(), at: new Date().toISOString() })
+  })
+
+export const unblockSender = (blockId: string): Promise<void> =>
+  change(() => {
+    db.blocked = db.blocked.filter((item) => item.id !== blockId)
   })
 
 /*
@@ -318,8 +370,10 @@ for (const request of db.requests) {
 
 function allNotifications(): Notification[] {
   return db.requests
+    .filter((request) => !request.combinedInto)
     .flatMap((request) => [
       { id: request.id, requestId: request.id, text: `${request.name} asked to join`, at: request.sentAt },
+      ...(request.disputes ?? []).map((dispute) => ({ id: dispute.id, requestId: request.id, text: `${request.name}: someone says they did not send this request`, at: dispute.at })),
       ...request.messages
         .filter((message) => message.from === 'school')
         .map((message) => ({ id: message.id, requestId: request.id, text: `${request.name} replied to your question`, at: message.at })),

@@ -9,19 +9,10 @@ export function HeroContent() {
         </span>
       </p>
 
-      <h1 className="mt-5 text-[clamp(2.1rem,8.6vw,4.625rem)] font-medium leading-[1.18] tracking-[-0.03em]">
+      <h1 className="mt-5 text-[clamp(2.1rem,8.6vw,4.625rem)] font-medium leading-[1.1] tracking-[-0.03em]">
         {hero.titleLines.map((line) => (
           <span key={line} className="block sm:whitespace-nowrap">
-            {line.endsWith(hero.highlight) ? (
-              <>
-                {line.slice(0, -hero.highlight.length)}
-                <span className="inline-block whitespace-nowrap rounded-[0.22em] bg-main px-[0.2em] leading-[1.08] text-contrast">
-                  {hero.highlight}
-                </span>
-              </>
-            ) : (
-              line
-            )}
+            {line}
           </span>
         ))}
       </h1>
@@ -32,7 +23,7 @@ export function HeroContent() {
 
       <a
         href={hero.cta.href}
-        className="mt-9 flex h-[58px] w-[204px] items-center justify-center rounded-full border-2 border-main/60 bg-[radial-gradient(60%_70%_at_50%_100%,rgb(var(--glow)/0.35),rgb(var(--panel)/0.9))] text-lg font-semibold tracking-tight shadow-[0_0_24px_rgb(var(--main)/0.12)] transition-shadow hover:shadow-[0_0_36px_rgb(var(--main)/0.35)]"
+        className="mt-9 flex h-[58px] min-w-[204px] px-8 items-center justify-center rounded-full border-2 border-main/60 bg-[radial-gradient(60%_70%_at_50%_100%,rgb(var(--glow)/0.35),rgb(var(--panel)/0.9))] text-lg font-semibold tracking-tight shadow-[0_0_24px_rgb(var(--main)/0.12)] transition-shadow hover:shadow-[0_0_36px_rgb(var(--main)/0.35)]"
       >
         {hero.cta.label}
       </a>

@@ -48,6 +48,12 @@ export type RequestMessage = { id: string; from: 'owner' | 'school'; text: strin
 
 export type RequestNote = { id: string; text: string; at: string }
 
+export type Dispute = { id: string; email: string; phone: string; at: string }
+
+export type BlockedSender = { id: string; email: string; phone: string; reason: string; at: string }
+
+export type MatchReason = 'License number' | 'Phone' | 'Name and city'
+
 export type JoinRequest = {
   id: string
   status: RequestStatus
@@ -59,6 +65,13 @@ export type JoinRequest = {
   studentCount: number
   personName: string
   personPosition: string
+  /** The mobile number the sender confirmed. */
+  personPhone: string
+  licenseNumber: string
+  /** Someone from the school says they did not send this request. */
+  disputes?: Dispute[]
+  /** Set when the owner says this is the same school as another request. */
+  combinedInto?: string
   license: { fileName: string; url: string }
   checks: RequestChecks
   /** Seen by the owner and this school only. */
@@ -89,6 +102,9 @@ export type Database = {
   payments: Payment[]
   requests: JoinRequest[]
   readNotificationIds: string[]
+  blocked: BlockedSender[]
+  /** Pairs of requests the owner said are different schools. */
+  notDuplicates: string[]
 }
 
 /* What the pages receive: records with their connections already filled in. */
@@ -102,9 +118,15 @@ export type SchoolSummary = School & {
 
 export type SchoolPageData = { school: SchoolSummary; payments: Payment[] }
 
+/** A request with what matches it and whether its sender is blocked. */
+export type RequestDetails = JoinRequest & {
+  matches: { request: JoinRequest; reasons: MatchReason[] }[]
+  blocked?: BlockedSender
+}
+
 export type DashboardData = {
   totals: { schools: number; active: number; suspended: number; overdue: number }
-  toCheck: JoinRequest[]
+  toCheck: RequestDetails[]
   /** Overdue first, then due soon. */
   toCollect: SchoolSummary[]
   schools: SchoolSummary[]
