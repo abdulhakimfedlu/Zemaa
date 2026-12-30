@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Same font as the home page */
+@font-face {
+  font-family: 'Inter Tight Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('./assets/fonts/inter-tight-latin-wght-normal.woff2') format('woff2');
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    /* Keeps focused fields clear of the sticky top bar */
+    scroll-padding-top: 88px;
+  }
+
+  body {
+    @apply bg-ink font-sans text-main antialiased;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+
+  /* Page titles receive focus after navigation so screen readers announce them */
+  h1:focus {
+    outline: none;
+  }
+}
