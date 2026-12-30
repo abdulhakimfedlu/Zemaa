@@ -1,4 +1,5 @@
 import { isConfirmed, type Answers } from '../../api/requestApi'
+import { findPlan, maxStudents } from '../../data/plans'
 import { emailProblem, phoneProblem } from '../../lib/checks'
 
 export type Errors = Partial<Record<keyof Answers | 'license' | 'allowed' | 'terms', string>>
@@ -24,6 +25,10 @@ export function validate(step: number, a: Answers, file: File | null, allowed: b
     if (!whole.test(a.students.trim())) found.students = 'Enter a whole number, such as 400.'
     if (!whole.test(a.teachers.trim())) found.teachers = 'Enter a whole number, such as 25.'
     need('licenseNumber', 'Enter the license number.')
+    const students = Number(a.students)
+    const chosen = findPlan(a.plan)
+    if (!found.students && students > maxStudents) found.students = `More than ${maxStudents.toLocaleString('en')} students? Contact us.`
+    else if (chosen && students > chosen.students) found.plan = `${chosen.name} is for up to ${chosen.students} students. Choose a bigger plan.`
     if (!file) found.license = 'Choose your license file.'
   }
   if (step === 2) {

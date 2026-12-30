@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { reactivateSchool, removeSchool, replaceSchoolCode, suspendSchool } from '../../api/ownerApi'
 import { navigate } from '../../lib/router'
 import { showToast } from '../../lib/toast'
-import type { School } from '../../types'
+import type { SchoolSummary } from '../../types'
 import { Button, ButtonLink } from '../ui/Button'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
+import { ExtendTrialDialog } from './ExtendTrialDialog'
 
-type Question = 'code' | 'suspend' | 'reactivate' | 'remove' | null
+type Question = 'trial' | 'code' | 'suspend' | 'reactivate' | 'remove' | null
 
-export function SchoolActions({ school }: { school: School }) {
+export function SchoolActions({ school }: { school: SchoolSummary }) {
   const [question, setQuestion] = useState<Question>(null)
   const close = () => setQuestion(null)
 
@@ -17,8 +18,9 @@ export function SchoolActions({ school }: { school: School }) {
       <ButtonLink to={`/schools/${school.id}/edit`}>
         Edit details
       </ButtonLink>
+      {school.trialEndsOn && !school.lastPayment && <Button onClick={() => setQuestion('trial')}>Extend trial</Button>}
       <Button onClick={() => setQuestion('code')}>Make new code</Button>
-      {school.status === 'Suspended' ? (
+      {school.suspended ? (
         <Button onClick={() => setQuestion('reactivate')}>Reactivate</Button>
       ) : (
         <Button look="danger" onClick={() => setQuestion('suspend')}>
@@ -29,6 +31,7 @@ export function SchoolActions({ school }: { school: School }) {
         Remove
       </Button>
 
+      {question === 'trial' && <ExtendTrialDialog school={school} onClose={close} />}
       {question === 'code' && (
         <ConfirmDialog
           title="Make a new school code?"

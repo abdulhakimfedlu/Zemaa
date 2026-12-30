@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import { isRequestOpen } from '../api/requestApi'
+import { checkStatus } from '../api/requestApi'
+import { RequestError } from '../api/requestError'
 import { hero } from '../data/home'
 import { links } from '../data/register'
 
-/* The only thing this browser remembers about a sent request is its number. */
-const key = 'zema-my-request'
+/* The only thing this browser remembers about a sent request is its code. */
+const key = 'zema-my-code'
 
 export function getMine() {
   try {
@@ -14,11 +15,11 @@ export function getMine() {
   }
 }
 
-export function saveMine(number: string) {
+export function saveMine(code: string) {
   try {
-    localStorage.setItem(key, number)
+    localStorage.setItem(key, code)
   } catch {
-    // The visitor can still open the request with their email.
+    // The visitor still has the code on their card.
   }
   window.dispatchEvent(new Event(key))
 }
@@ -34,8 +35,15 @@ export function useMainAction() {
 
   useEffect(() => {
     function check() {
-      const number = getMine()
-      void (number ? isRequestOpen(number) : Promise.resolve(false)).then(setOpen)
+      const code = getMine()
+      if (!code) return setOpen(false)
+      checkStatus(code).then(
+        (found) => setOpen(found.status !== 'Approved' && found.status !== 'Declined'),
+        (error: unknown) => {
+          // A code the server no longer has is forgotten. With the server off, nothing changes.
+          if (error instanceof RequestError && error.status === 404) forgetMine()
+        },
+      )
     }
     check()
     // Changes on this page, and in other tabs.
@@ -47,5 +55,5 @@ export function useMainAction() {
     }
   }, [])
 
-  return open ? { label: 'Check my request', href: `${links.status}?number=${getMine()}` } : hero.cta
+  return open ? { label: 'Check my request', short: 'My request', href: links.status } : { ...hero.cta, short: hero.navCta }
 }

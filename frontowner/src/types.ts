@@ -1,6 +1,19 @@
-export type SchoolStatus = 'Active' | 'Pending' | 'Suspended'
+export type SchoolStatus = 'Free trial' | 'Active' | 'Payment due' | 'Overdue' | 'Suspended'
 export type RequestStatus = 'New' | 'Checking' | 'Waiting for school' | 'Approved' | 'Declined'
-export type PaymentStatus = 'Paid' | 'Due soon' | 'Overdue' | 'Not paid yet'
+
+export type Plan = {
+  id: string
+  name: string
+  /** In Birr, for one billing period. */
+  price: number
+  students: number
+  admins: number
+  /** `soon` marks what is not built yet. */
+  features: { text: string; soon?: boolean }[]
+}
+
+/** One line of the owner's Activity history. */
+export type HistoryEntry = { id: string; at: string; text: string; reason?: string }
 
 export const schoolTypes = ['Government', 'Private', 'Community'] as const
 
@@ -16,16 +29,23 @@ export type SchoolDetails = {
 export type FirstAdmin = { adminName: string; adminEmail: string; adminPhone: string }
 
 /**
- * Pending: registered, but the first admin has not accepted the invitation yet.
  * The first admin is the only person the owner sees. Everyone else belongs to the school.
+ * The status is not saved: it is worked out from these dates and the payments.
  */
 export type School = SchoolDetails &
   FirstAdmin & {
     id: string
     code: string
-    status: SchoolStatus
-    adminJoined: boolean
     registeredAt: string
+    planId: string
+    licenseNumber: string
+    suspended: boolean
+    /** Empty until the first admin logs in. */
+    firstLoginOn?: string
+    /** Set when the owner gives more free days. */
+    trialExtendedTo?: string
+    /** This license number already had its one free trial. */
+    noTrial?: boolean
   }
 
 /** One payment the owner received from a school. Days are written as 2026-12-30. */
@@ -56,6 +76,8 @@ export type MatchReason = 'License number' | 'Phone' | 'Name and city'
 
 export type JoinRequest = {
   id: string
+  /** The registration code on the school's card. Made by the server, and never changes. */
+  code: string
   status: RequestStatus
   sentAt: string
   name: string
@@ -68,6 +90,7 @@ export type JoinRequest = {
   /** The mobile number the sender confirmed. */
   personPhone: string
   licenseNumber: string
+  planId: string
   /** Someone from the school says they did not send this request. */
   disputes?: Dispute[]
   /** Set when the owner says this is the same school as another request. */
@@ -105,12 +128,20 @@ export type Database = {
   blocked: BlockedSender[]
   /** Pairs of requests the owner said are different schools. */
   notDuplicates: string[]
+  plans: Plan[]
+  history: HistoryEntry[]
+  /** License numbers that already had a free trial, kept even after a school is removed. */
+  trialLicenses: string[]
 }
 
 /* What the pages receive: records with their connections already filled in. */
 
 export type SchoolSummary = School & {
-  paymentStatus: PaymentStatus
+  status: SchoolStatus
+  planName: string
+  price: number
+  /** Empty when the school has no free trial. */
+  trialEndsOn?: string
   /** Empty when the school has never paid. */
   lastPayment?: Payment
   nextDueOn?: string
@@ -122,12 +153,15 @@ export type SchoolPageData = { school: SchoolSummary; payments: Payment[] }
 export type RequestDetails = JoinRequest & {
   matches: { request: JoinRequest; reasons: MatchReason[] }[]
   blocked?: BlockedSender
+  planName: string
+  hadTrial: boolean
 }
 
 export type DashboardData = {
-  totals: { schools: number; active: number; suspended: number; overdue: number }
+  totals: { schools: number; active: number; trial: number; overdue: number }
   toCheck: RequestDetails[]
-  /** Overdue first, then due soon. */
+  /** Payment due or overdue, oldest first. */
   toCollect: SchoolSummary[]
+  trialsEnding: SchoolSummary[]
   schools: SchoolSummary[]
 }

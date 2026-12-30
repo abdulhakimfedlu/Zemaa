@@ -1,17 +1,5 @@
-import type { PaymentStatus } from '../types'
-import { addDays, dayOf } from './format'
+import { dayOf } from './format'
 import { required, type Rule } from './rules'
-
-const soonDays = 7
-
-export const paymentStatuses: PaymentStatus[] = ['Overdue', 'Due soon', 'Paid', 'Not paid yet']
-
-/** Worked out from the date each time, so a status can never be out of date. */
-export function paymentStatusOn(nextDueOn?: string, today = new Date()): PaymentStatus {
-  if (!nextDueOn) return 'Not paid yet'
-  if (nextDueOn < dayOf(today)) return 'Overdue'
-  return nextDueOn <= dayOf(addDays(today, soonDays)) ? 'Due soon' : 'Paid'
-}
 
 export const amountOf = (text: string) => Number(text.replace(/[,\s]/g, ''))
 

@@ -7,7 +7,8 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { Loaded } from '../components/ui/States'
 import { StatusLabel } from '../components/ui/StatusLabel'
-import { formatDate } from '../lib/format'
+import { billing, trial } from '../data/plans'
+import { formatDate, formatMoney } from '../lib/format'
 import { useData } from '../lib/useData'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -30,11 +31,16 @@ export function SchoolPage({ id }: { id: string }) {
               <Notice tone="stopped">This school is suspended. Nobody in it has access until you reactivate it.</Notice>
             </div>
           )}
-          {school.status === 'Pending' && (
+          {!school.firstLoginOn && (
             <div className="mb-5">
               <Notice tone="pending">
-                Waiting for {school.adminName} to accept the invitation. The school becomes Active after that.
+                {school.adminName} has not logged in yet. The free trial starts at the first log in, or {trial.startsAfterDays} days after approval.
               </Notice>
+            </div>
+          )}
+          {school.noTrial && (
+            <div className="mb-5">
+              <Notice tone="pending">License number {school.licenseNumber} already had a free trial, so this school has none.</Notice>
             </div>
           )}
 
@@ -48,15 +54,18 @@ export function SchoolPage({ id }: { id: string }) {
                   ['Phone', school.phone],
                   ['Email', school.email],
                   ['Registered', formatDate(school.registeredAt)],
+                  ['License number', school.licenseNumber],
                   ['School code', <span className="font-medium tracking-wide">{school.code}</span>],
                 ]}
               />
             </Panel>
             <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-1">
-              <Panel title="Payment">
+              <Panel title="Plan and payment">
                 <DetailList
                   items={[
-                    ['Status', <StatusLabel status={school.paymentStatus} />],
+                    ['Status', <StatusLabel status={school.status} />],
+                    ['Plan', `${school.planName}, ${formatMoney(school.price)} ${billing.period}`],
+                    ['Trial ends', school.trialEndsOn ? formatDate(school.trialEndsOn) : 'No trial'],
                     ['Next payment due', school.nextDueOn ? formatDate(school.nextDueOn) : 'None'],
                   ]}
                 />

@@ -1,8 +1,9 @@
+import { billing, trial } from '../data/plans'
 import { sampleData } from '../data/sampleData'
 import { notifyChange } from '../lib/changes'
-import { dayOf } from '../lib/format'
-import { matchReasons, pairKey, phoneKey } from '../lib/duplicates'
-import { paymentStatusOn } from '../lib/payments'
+import { dayOf, formatDate, formatMoney } from '../lib/format'
+import { licenseKey, matchReasons, pairKey, phoneKey } from '../lib/duplicates'
+import { daysBetween, statusOf, trialEndOf } from '../lib/subscription'
 import type {
   DashboardData,
   Database,
@@ -10,6 +11,7 @@ import type {
   JoinRequest,
   Notification,
   Payment,
+  Plan,
   Profile,
   RequestChecks,
   RequestDetails,
@@ -19,6 +21,7 @@ import type {
   SchoolSummary,
 } from '../types'
 import { ApiError } from './errors'
+import { server, type ServerRequest } from './server'
 
 /*
  * THE ONLY FILE TO REPLACE WHEN THE BACKEND IS READY.
@@ -27,13 +30,14 @@ import { ApiError } from './errors'
  * Keep each function's name, arguments and result, and swap its body for a request.
  * After a successful change, call notifyChange() so every open list reloads.
  *
- * Until then, changes are kept in this browser tab only and end when it is closed.
+ * Join requests sent from the home page live on demo-server (see api/server.ts). The rest
+ * is sample data, and changes to it are kept in this browser tab only.
  *
  * To see the list states, add one of these before the # in the address:
  *   ?preview=loading   ?preview=empty   ?preview=error
  */
 
-const storageKey = 'zema-owner-preview-data-4'
+const storageKey = 'zema-owner-preview-data-6'
 
 function loadDatabase(): Database {
   try {
@@ -50,23 +54,81 @@ const db = loadDatabase()
 const pause = () => new Promise((resolve) => setTimeout(resolve, 250))
 const previewState = () => new URLSearchParams(window.location.search).get('preview')
 
+function persist() {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(db))
+  } catch {
+    // Not saved for the next refresh, but the change still shows now.
+  }
+}
+
+/* ---------- Requests from the server ---------- */
+
+const shared = (id: string) => id.startsWith('code-')
+const serverStatus = { Received: 'New', Checking: 'Checking', 'Question for you': 'Waiting for school', Approved: 'Approved', Declined: 'Declined' } as const
+
+let connected = true
+
+function fromServer(sent: ServerRequest, known?: JoinRequest): JoinRequest {
+  return {
+    checks: { license: false, phone: false, person: false },
+    notes: [],
+    ...known,
+    id: `code-${sent.code}`,
+    code: sent.code,
+    status: serverStatus[sent.status],
+    sentAt: sent.sentAt,
+    name: sent.schoolName,
+    city: sent.city,
+    phone: sent.schoolPhone,
+    email: sent.email,
+    studentCount: Number(sent.students) || 0,
+    personName: sent.fullName,
+    personPosition: sent.position,
+    personPhone: sent.mobile,
+    licenseNumber: sent.licenseNumber,
+    planId: db.plans.some((plan) => plan.id === sent.plan) ? sent.plan : db.plans[0].id,
+    // The demo server keeps only the file's name.
+    license: { fileName: sent.licenseFile, url: '' },
+    messages: sent.messages,
+    disputes: sent.disputes,
+    declineReason: sent.declineReason || undefined,
+  }
+}
+
+/** Brings in new requests and replies. Sample requests stay if the server is off. */
+export async function sync(): Promise<void> {
+  const before = JSON.stringify([connected, db.requests])
+  try {
+    const sent = await server<ServerRequest[]>('/owner/requests')
+    const known = new Map(db.requests.map((request) => [request.id, request]))
+    db.requests = [...db.requests.filter((request) => !shared(request.id)), ...sent.map((item) => fromServer(item, known.get(`code-${item.code}`)))]
+    connected = true
+  } catch {
+    connected = false
+  }
+  if (JSON.stringify([connected, db.requests]) !== before) {
+    persist()
+    notifyChange()
+  }
+}
+
+export const getConnected = () => read(() => connected)
+
 async function read<T>(work: () => T, whenEmpty?: T): Promise<T> {
   const state = previewState()
   if (state === 'loading') return new Promise<T>(() => {})
   await pause()
   if (state === 'error') throw new ApiError('The information could not be loaded. Check your connection and try again.')
   if (state === 'empty' && whenEmpty !== undefined) return whenEmpty
+  await sync()
   return structuredClone(work())
 }
 
 async function change<T>(work: () => T): Promise<T> {
   await pause()
   const result = structuredClone(work())
-  try {
-    sessionStorage.setItem(storageKey, JSON.stringify(db))
-  } catch {
-    // Not saved for the next refresh, but the change still shows now.
-  }
+  persist()
   notifyChange()
   return result
 }
@@ -100,7 +162,30 @@ const paymentsOf = (schoolId: string) =>
 function summary(school: School): SchoolSummary {
   const payments = paymentsOf(school.id)
   const nextDueOn = payments.map((payment) => payment.nextDueOn).sort().at(-1)
-  return { ...school, lastPayment: payments[0], nextDueOn, paymentStatus: paymentStatusOn(nextDueOn) }
+  const plan = findPlan(school.planId)
+  const trialEndsOn = trialEndOf(school)
+  return {
+    ...school,
+    planName: plan.name,
+    price: plan.price,
+    trialEndsOn,
+    lastPayment: payments[0],
+    // Before the first payment, it is due when the trial ends.
+    nextDueOn: nextDueOn ?? trialEndsOn,
+    status: statusOf(school, nextDueOn),
+  }
+}
+
+function findPlan(id: string): Plan {
+  const plan = db.plans.find((item) => item.id === id)
+  if (!plan) throw new ApiError('This plan could not be found.')
+  return plan
+}
+
+const hadTrial = (licenseNumber: string) => db.trialLicenses.includes(licenseKey(licenseNumber))
+
+function record(text: string, reason?: string) {
+  db.history.unshift({ id: newId('history'), at: new Date().toISOString(), text, reason })
 }
 
 const allSchools = () => db.schools.map(summary).sort((a, b) => newestFirst(a.registeredAt, b.registeredAt))
@@ -121,7 +206,10 @@ function checkSchoolName(name: string, exceptId?: string) {
   }
 }
 
-function addSchool(details: SchoolDetails, admin: FirstAdmin): School {
+type Terms = { planId: string; licenseNumber: string }
+
+/** BACKEND MUST CHECK: one free trial per license number, even with a new email or phone. */
+function addSchool(details: SchoolDetails, admin: FirstAdmin, terms: Terms): School {
   checkSchoolName(details.name)
   if (db.schools.some((school) => same(school.adminEmail, admin.adminEmail))) {
     throw new ApiError('This email already belongs to the admin of another school.', { field: 'adminEmail' })
@@ -131,10 +219,13 @@ function addSchool(details: SchoolDetails, admin: FirstAdmin): School {
     ...admin,
     id: newId('school'),
     code: newCode(details.name),
-    status: 'Pending',
-    adminJoined: false,
+    planId: findPlan(terms.planId).id,
+    licenseNumber: terms.licenseNumber,
+    suspended: false,
+    noTrial: hadTrial(terms.licenseNumber) || undefined,
     registeredAt: new Date().toISOString(),
   }
+  db.trialLicenses.push(licenseKey(terms.licenseNumber))
   db.schools.push(school)
   return school
 }
@@ -152,7 +243,7 @@ function details(request: JoinRequest): RequestDetails {
         .filter((other) => other.id !== request.id && !other.combinedInto && !db.notDuplicates.includes(pairKey(request.id, other.id)))
         .map((other) => ({ request: other, reasons: matchReasons(request, other) }))
         .filter((match) => match.reasons.length > 0)
-  return { ...request, matches, blocked: senderBlock(request) }
+  return { ...request, matches, blocked: senderBlock(request), planName: findPlan(request.planId).name, hadTrial: hadTrial(request.licenseNumber) }
 }
 
 /* ---------- Dashboard ---------- */
@@ -162,21 +253,25 @@ export const getDashboard = (): Promise<DashboardData> =>
     () => {
       const schools = allSchools()
       const count = (test: (school: SchoolSummary) => boolean) => schools.filter(test).length
+      const today = dayOf(new Date())
       return {
         totals: {
           schools: schools.length,
           active: count((school) => school.status === 'Active'),
-          suspended: count((school) => school.status === 'Suspended'),
-          overdue: count((school) => school.paymentStatus === 'Overdue'),
+          trial: count((school) => school.status === 'Free trial'),
+          overdue: count((school) => school.status === 'Overdue'),
         },
         toCheck: db.requests.filter(needsOwner).sort((a, b) => newestFirst(b.sentAt, a.sentAt)).map(details),
         toCollect: schools
-          .filter((school) => school.paymentStatus === 'Overdue' || school.paymentStatus === 'Due soon')
+          .filter((school) => school.status === 'Overdue' || school.status === 'Payment due')
           .sort((a, b) => (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? '')),
+        trialsEnding: schools
+          .filter((school) => school.status === 'Free trial' && !school.lastPayment && daysBetween(today, school.trialEndsOn!) <= trial.warningDays)
+          .sort((a, b) => a.trialEndsOn!.localeCompare(b.trialEndsOn!)),
         schools: schools.slice(0, 10),
       }
     },
-    { totals: { schools: 0, active: 0, suspended: 0, overdue: 0 }, toCheck: [], toCollect: [], schools: [] },
+    { totals: { schools: 0, active: 0, trial: 0, overdue: 0 }, toCheck: [], toCollect: [], trialsEnding: [], schools: [] },
   )
 
 /* ---------- Schools ---------- */
@@ -186,10 +281,10 @@ export const getSchools = () => read(allSchools, [])
 export const getSchool = (id: string): Promise<SchoolPageData> =>
   read(() => ({ school: summary(findSchool(id)), payments: previewState() === 'empty' ? [] : paymentsOf(id) }))
 
-export const registerSchool = (input: SchoolDetails & FirstAdmin): Promise<School> =>
+export const registerSchool = (input: SchoolDetails & FirstAdmin & Terms): Promise<School> =>
   change(() => {
-    const { adminName, adminEmail, adminPhone, ...details } = clean(input)
-    return addSchool(details, { adminName, adminEmail, adminPhone })
+    const { adminName, adminEmail, adminPhone, planId, licenseNumber, ...details } = clean(input)
+    return addSchool(details, { adminName, adminEmail, adminPhone }, { planId, licenseNumber })
   })
 
 export const updateSchool = (id: string, input: SchoolDetails): Promise<School> =>
@@ -211,15 +306,57 @@ export const replaceSchoolCode = (id: string): Promise<School> =>
 export const suspendSchool = (id: string): Promise<School> =>
   change(() => {
     const school = findSchool(id)
-    school.status = 'Suspended'
+    school.suspended = true
     return school
   })
 
 export const reactivateSchool = (id: string): Promise<School> =>
   change(() => {
     const school = findSchool(id)
-    school.status = school.adminJoined ? 'Active' : 'Pending'
+    school.suspended = false
     return school
+  })
+
+/** More free days for one school. The reason is kept in Activity history. */
+export const extendTrial = (id: string, newEnd: string, reason: string): Promise<School> =>
+  change(() => {
+    const school = findSchool(id)
+    const { trialEndsOn, lastPayment } = summary(school)
+    if (!trialEndsOn) throw new ApiError('This license already had its free trial.')
+    if (lastPayment) throw new ApiError('This school has already paid, so its trial cannot be extended.')
+    if (newEnd <= trialEndsOn || newEnd < dayOf(new Date())) throw new ApiError('Choose a day after the current end and not in the past.', { field: 'newEnd' })
+    if (!reason.trim()) throw new ApiError('Write the reason.', { field: 'reason' })
+    school.trialExtendedTo = newEnd
+    record(`Extended the free trial of ${school.name} from ${formatDate(trialEndsOn)} to ${formatDate(newEnd)}`, reason.trim())
+    return school
+  })
+
+/* ---------- Plans and history ---------- */
+
+export const getPlans = () => read(() => db.plans, [])
+
+export const getHistory = () => read(() => db.history, [])
+
+/** A new price counts from each school's next payment. Payments already recorded keep their amount. */
+export const updatePlan = (id: string, input: Omit<Plan, 'id'>): Promise<Plan> =>
+  change(() => {
+    const plan = findPlan(id)
+    const name = input.name.trim()
+    if (!name) throw new ApiError('Enter the name.', { field: 'name' })
+    if (db.plans.some((other) => other.id !== id && same(other.name, name))) throw new ApiError('Another plan has this name.', { field: 'name' })
+    for (const field of ['price', 'students', 'admins'] as const) {
+      if (!Number.isInteger(input[field]) || input[field] < 1) throw new ApiError('Enter a whole number above 0.', { field })
+    }
+    // Plans stay in order, each with more room than the one before.
+    const index = db.plans.indexOf(plan)
+    const [below, above] = [db.plans[index - 1], db.plans[index + 1]]
+    if ((below && input.students <= below.students) || (above && input.students >= above.students)) {
+      throw new ApiError(`Keep the student limit ${below ? `above ${below.students}` : ''}${below && above ? ' and ' : ''}${above ? `below ${above.students}` : ''}.`, { field: 'students' })
+    }
+    if (input.features.length === 0) throw new ApiError('Write at least one feature.', { field: 'features' })
+    record(plan.price === input.price ? `Changed the ${name} plan` : `Changed the ${name} price from ${formatMoney(plan.price)} to ${formatMoney(input.price)} ${billing.period}`)
+    Object.assign(plan, { ...input, name })
+    return plan
   })
 
 /** Cannot be undone. The join request stays, so the owner still knows the school was approved once. */
@@ -265,22 +402,39 @@ function findOpenRequest(id: string): JoinRequest {
   return request
 }
 
+/** Changes a request here and tells the server. If the server cannot be told, nothing changes. */
+async function changeShared(id: string, path: string | null, body: unknown, work: (request: JoinRequest) => void): Promise<JoinRequest> {
+  await pause()
+  const request = findOpenRequest(id)
+  const before = structuredClone(db)
+  work(request)
+  if (path && shared(id)) {
+    try {
+      await server(`/owner/requests/${request.code}/${path}`, body)
+    } catch (error) {
+      Object.assign(db, before)
+      throw error
+    }
+  }
+  persist()
+  notifyChange()
+  return structuredClone(request)
+}
+
 export const setRequestCheck = (id: string, check: keyof RequestChecks, done: boolean): Promise<JoinRequest> =>
-  change(() => {
-    const request = findOpenRequest(id)
+  changeShared(id, findRequest(id).status === 'New' ? 'status' : null, { status: 'Checking' }, (request) => {
     request.checks[check] = done
     if (request.status === 'New') request.status = 'Checking'
-    return request
   })
 
 export const askSchool = async (id: string, question: string): Promise<JoinRequest> => {
-  const request = await change(() => {
-    const open = findOpenRequest(id)
-    open.messages.push({ id: newId('message'), from: 'owner', text: question.trim(), at: new Date().toISOString() })
+  const request = await changeShared(id, 'questions', { text: question.trim() }, (open) => {
+    // For a request on the server, the message comes back from there.
+    if (!shared(id)) open.messages.push({ id: newId('message'), from: 'owner', text: question.trim(), at: new Date().toISOString() })
     open.status = 'Waiting for school'
-    return open
   })
-  previewReply(id)
+  if (shared(id)) await sync()
+  else previewReply(id)
   return request
 }
 
@@ -292,23 +446,20 @@ export const addRequestNote = (id: string, text: string): Promise<JoinRequest> =
   })
 
 export const approveRequest = (id: string): Promise<JoinRequest> =>
-  change(() => {
-    const request = findOpenRequest(id)
+  changeShared(id, 'status', { status: 'Approved' }, (request) => {
     if (!Object.values(request.checks).every(Boolean)) throw new ApiError('Finish the checklist before you approve this school.')
     if (senderBlock(request)) throw new ApiError('This sender is blocked. Undo the block before you approve.')
-    const { name, city, phone, email, personName, personPhone } = request
+    const { name, city, phone, email, personName, personPhone, planId, licenseNumber } = request
+    // Approving starts the trial steps: it begins at the first log in, or 14 days from now.
     // The request does not ask for a school type or address. The owner can add them under Edit details.
-    const school = addSchool({ name, city, phone, email, type: '', address: '' }, { adminName: personName, adminEmail: email, adminPhone: personPhone })
+    const school = addSchool({ name, city, phone, email, type: '', address: '' }, { adminName: personName, adminEmail: email, adminPhone: personPhone }, { planId, licenseNumber })
     Object.assign(request, { status: 'Approved', decidedAt: new Date().toISOString(), schoolId: school.id })
-    return request
   })
 
 /** The school sees the reason. */
 export const declineRequest = (id: string, reason: string): Promise<JoinRequest> =>
-  change(() => {
-    const request = findOpenRequest(id)
+  changeShared(id, 'status', { status: 'Declined', declineReason: reason.trim() }, (request) => {
     Object.assign(request, { status: 'Declined', decidedAt: new Date().toISOString(), declineReason: reason.trim() })
-    return request
   })
 
 /* ---------- Duplicates and blocked senders ---------- */
@@ -352,7 +503,7 @@ export const unblockSender = (blockId: string): Promise<void> =>
 function previewReply(id: string) {
   setTimeout(() => {
     const request = db.requests.find((item) => item.id === id)
-    if (request?.status !== 'Waiting for school') return
+    if (request?.status !== 'Waiting for school' || shared(id)) return
     void change(() => {
       request.messages.push({ id: newId('message'), from: 'school', text: 'Sample reply: thank you for your question. Everything on our license is up to date.', at: new Date().toISOString() })
       request.status = 'Checking'

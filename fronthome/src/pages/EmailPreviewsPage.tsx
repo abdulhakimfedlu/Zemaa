@@ -15,8 +15,8 @@ export function EmailPreviewsPage() {
             <p className="text-sm text-main/60">Subject: {email.subject}</p>
             <h2 className="mt-4 text-2xl font-medium tracking-[-0.02em]">Sample Hill School</h2>
             <p className="mt-2 leading-7">{email.text('Sample Hill School')}</p>
-            <a href={`${links.status}?number=ZL-SAMPLE1`} className={`${mainButton} mt-5`}>
-              Open my request
+            <a href={links.status} className={`${mainButton} mt-5`}>
+              Check status
             </a>
           </li>
         ))}

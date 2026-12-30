@@ -1,35 +1,36 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { RequestError, isConfirmed, myRequests, resetPreview, sendDispute, sendRequest, type Answers } from '../api/requestApi'
+import { RequestError, isConfirmed, resetPreview, sendDispute, sendRequest, type Answers } from '../api/requestApi'
 import { SelectField, TextField } from '../components/form/Fields'
 import { box, mainButton, plainButton, textLink } from '../components/form/styles'
 import { PageShell } from '../components/layout/PageShell'
 import { ConfirmContact } from '../components/register/ConfirmContact'
 import { LicenseUpload } from '../components/register/LicenseUpload'
+import { PlanField } from '../components/register/PlanField'
+import { SuccessCard } from '../components/register/SuccessCard'
 import { Summary } from '../components/register/Summary'
 import { validate, type Errors } from '../components/register/validate'
+import { hero } from '../data/home'
+import { findPlan, planFor } from '../data/plans'
 import { levels, links, positions, schoolTypes, stepNames } from '../data/register'
 import { clock, emailProblem, phoneProblem } from '../lib/checks'
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft'
 import { forgetMine, getMine, saveMine } from '../lib/myRequest'
+import { forgetSubmission, submissionId } from '../lib/submission'
 
 type TextKey = Exclude<keyof Answers, 'levels'>
 
 /** After a reload the file and the confirmations are gone, so never start past the step that needs them. */
 function startingDraft() {
   const draft = loadDraft()
-  return { ...draft, step: Math.min(draft.step, 1) }
+  // A pricing button names its plan in the address.
+  const plan = findPlan(new URLSearchParams(window.location.search).get('plan') ?? '')
+  return { answers: plan ? { ...draft.answers, plan: plan.id } : draft.answers, step: Math.min(draft.step, 1) }
 }
 
 export function RegisterSchoolPage() {
   // "Fix and send again" goes straight to the form.
   const [mine] = useState(() => (new URLSearchParams(window.location.search).has('again') ? null : getMine()))
   const [another, setAnother] = useState(false)
-  const [mineName, setMineName] = useState('')
-
-  // The name is shown only to someone who has confirmed the email of that request.
-  useEffect(() => {
-    if (mine) void myRequests().then((own) => setMineName(own.find((request) => request.number === mine)?.schoolName ?? ''))
-  }, [mine])
 
   const [start] = useState(startingDraft)
   const [answers, setAnswers] = useState(start.answers)
@@ -41,7 +42,7 @@ export function RegisterSchoolPage() {
   const [botField, setBotField] = useState('')
   const [sending, setSending] = useState(false)
   const [failure, setFailure] = useState<RequestError | null>(null)
-  const [done, setDone] = useState<{ number?: string } | null>(null)
+  const [done, setDone] = useState<{ sent?: { code: string; sentAt: string } } | null>(null)
   // Also stops a second click that arrives before the button is redrawn.
   const busy = useRef(false)
   const form = useRef<HTMLFormElement>(null)
@@ -99,12 +100,13 @@ export function RegisterSchoolPage() {
       }
     }
     await run(async () => {
-      const number = await sendRequest(answers, file!, botField)
+      const sent = await sendRequest({ ...answers, plan: planFor(answers.plan, answers.students)?.id ?? '' }, file!, botField, submissionId())
+      forgetSubmission()
       clearDraft()
-      // Only the number is remembered. A bot's made up number is not.
-      if (!botField) saveMine(number)
+      // Only the code is remembered. A bot's made up one is not.
+      if (!botField) saveMine(sent.code)
       moved.current = true
-      setDone({ number })
+      setDone({ sent })
     })
   }
 
@@ -133,29 +135,19 @@ export function RegisterSchoolPage() {
   if (done) {
     return (
       <PageShell title="Register your school">
-        <div className={`${box} text-center`}>
-          <h1 ref={heading} tabIndex={-1} className="text-3xl font-medium tracking-[-0.03em] outline-none sm:text-4xl">
-            {done.number ? 'We received your request' : 'We received your report'}
-          </h1>
-          {done.number ? (
-            <>
-              <p className="mt-6 text-main/70">Your request number</p>
-              <p className="mt-1 text-3xl font-medium tracking-widest">{done.number}</p>
-              <p className="mt-6 leading-7">We will check your license and call your school.</p>
-              <p className="mt-2 text-sm text-main/60">Keep this number. You need it to check your request.</p>
-            </>
-          ) : (
+        {done.sent ? (
+          <SuccessCard schoolName={answers.schoolName} code={done.sent.code} sentAt={done.sent.sentAt} headingRef={heading} />
+        ) : (
+          <div className={`${box} text-center`}>
+            <h1 ref={heading} tabIndex={-1} className="text-3xl font-medium tracking-[-0.03em] outline-none sm:text-4xl">
+              We received your report
+            </h1>
             <p className="mt-6 leading-7">The first request was not changed. We will look into it and contact you by email.</p>
-          )}
-          <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <a href={done.number ? `${links.status}?number=${done.number}` : links.status} className={mainButton}>
-              Check my request
-            </a>
-            <a href="/" className={plainButton}>
+            <a href="/" className={`${mainButton} mt-8`}>
               Back to home
             </a>
           </div>
-        </div>
+        )}
       </PageShell>
     )
   }
@@ -164,15 +156,15 @@ export function RegisterSchoolPage() {
     <PageShell title="Register your school">
       <h1 className="text-[clamp(2rem,6vw,3rem)] font-medium leading-[1.12] tracking-[-0.03em]">Register your school</h1>
       <p className="mt-3 text-lg leading-7 text-main/70">Bring your students, parents and teachers into one place.</p>
-      <p className="mt-2 font-medium">About 5 minutes. You pay only after we approve your school.</p>
+      <p className="mt-2 font-medium">About 5 minutes. {hero.offer}</p>
 
       {mine && !another ? (
         <div className={`${box} mt-8`}>
           <h2 className="text-2xl font-medium tracking-[-0.02em]">
-            {mineName ? `You sent a request for ${mineName}` : 'You already sent a request'}
+            You already sent a request
           </h2>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <a href={`${links.status}?number=${mine}`} className={mainButton}>
+            <a href={links.status} className={mainButton}>
               Check my request
             </a>
             <button type="button" onClick={() => setAnother(true)} className={plainButton}>
@@ -251,6 +243,7 @@ export function RegisterSchoolPage() {
                 setErrors((current) => ({ ...current, license: undefined }))
               }}
             />
+            <PlanField chosen={answers.plan} students={answers.students} error={errors.plan} onChange={(plan) => set('plan', plan)} />
           </div>
         )}
 
@@ -339,7 +332,7 @@ export function RegisterSchoolPage() {
             {failure.duplicate && (
               <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <a href={links.status} className={mainButton}>
-                  Check my request
+                  Check status
                 </a>
                 <a href={links.contact} className={plainButton}>
                   Contact us
@@ -370,11 +363,12 @@ export function RegisterSchoolPage() {
 
       {/* PREVIEW ONLY: remove with the preview backend. */}
       <p className="mt-4 text-center text-sm text-main/60">
-        Preview only: requests stay in this browser.{' '}
+        Preview only: email and SMS codes are simulated.{' '}
         <button
           type="button"
           onClick={() => {
             resetPreview()
+            forgetSubmission()
             clearDraft()
             forgetMine()
             window.location.reload()

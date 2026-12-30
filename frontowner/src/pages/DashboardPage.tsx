@@ -4,8 +4,10 @@ import { TextLink } from '../components/ui/Link'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { Loaded } from '../components/ui/States'
+import { ServerNotice } from '../components/ui/ServerNotice'
 import { RequestFlags } from '../components/ui/RequestFlags'
 import { StatusLabel } from '../components/ui/StatusLabel'
+import { trial } from '../data/plans'
 import { formatDate } from '../lib/format'
 import { useData } from '../lib/useData'
 
@@ -24,14 +26,15 @@ export function DashboardPage() {
         </ButtonLink>
       </PageHeader>
 
+      <ServerNotice />
       <Loaded result={result} label="the dashboard">
-        {({ totals, toCheck, toCollect, schools }) => (
+        {({ totals, toCheck, toCollect, trialsEnding, schools }) => (
           <div className="space-y-5">
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line xl:grid-cols-4">
               {[
                 ['Schools', totals.schools],
                 ['Active', totals.active],
-                ['Suspended', totals.suspended],
+                ['Free trial', totals.trial],
                 ['Payments overdue', totals.overdue],
               ].map(([label, total]) => (
                 <div key={label} className="bg-panel p-5 sm:p-6">
@@ -61,7 +64,7 @@ export function DashboardPage() {
               </Panel>
 
               <Panel title={`Payments to follow up (${toCollect.length})`} action={<TextLink to="/payments">See all payments</TextLink>}>
-                {toCollect.length === 0 && <p className={none}>No payment is overdue or due soon.</p>}
+                {toCollect.length === 0 && <p className={none}>No payment is due or overdue.</p>}
                 <ul className={list}>
                   {toCollect.map((school) => (
                     <li key={school.id} className={row}>
@@ -69,12 +72,29 @@ export function DashboardPage() {
                         <TextLink to={`/schools/${school.id}`}>{school.name}</TextLink>
                         {school.nextDueOn && <span className="block text-sm text-faint">Due {formatDate(school.nextDueOn)}</span>}
                       </span>
-                      <StatusLabel status={school.paymentStatus} />
+                      <StatusLabel status={school.status} />
                     </li>
                   ))}
                 </ul>
               </Panel>
             </div>
+
+            <Panel title={`Trials ending in ${trial.warningDays} days (${trialsEnding.length})`}>
+              {trialsEnding.length === 0 && <p className={none}>No free trial ends soon.</p>}
+              <ul className={list}>
+                {trialsEnding.map((school) => (
+                  <li key={school.id} className={row}>
+                    <span>
+                      <TextLink to={`/schools/${school.id}`}>{school.name}</TextLink>
+                      <span className="block text-sm text-faint">
+                        {school.planName}, ends {formatDate(school.trialEndsOn!)}
+                      </span>
+                    </span>
+                    <StatusLabel status={school.status} />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
 
             <Panel title={totals.schools > schools.length ? 'Newest schools' : 'Schools'} action={<TextLink to="/schools">See all schools</TextLink>}>
               {schools.length === 0 && <p className={none}>No schools yet. Register the first one from the Schools page.</p>}

@@ -1,5 +1,7 @@
 import { changePassword, getProfile, updateProfile } from '../api/ownerApi'
 import { Button } from '../components/ui/Button'
+import { ActivityHistory } from '../components/settings/ActivityHistory'
+import { PlanSettings } from '../components/settings/PlanSettings'
 import { TextField } from '../components/ui/Fields'
 import { Notice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -88,7 +90,10 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Settings" text="Your own account." />
+      <PageHeader title="Settings" text="Your account, the plans, and what was changed." />
+      <div className="mb-5 space-y-5">
+        <PlanSettings />
+      </div>
       <Loaded result={result} label="your settings">
         {(profile) => (
           <div className="grid items-start gap-5 xl:grid-cols-2">
@@ -97,6 +102,9 @@ export function SettingsPage() {
           </div>
         )}
       </Loaded>
+      <div className="mt-5">
+        <ActivityHistory />
+      </div>
     </>
   )
 }

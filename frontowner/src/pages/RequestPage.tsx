@@ -5,6 +5,7 @@ import { DuplicatePanel } from '../components/requests/DuplicatePanel'
 import { RequestChecklist } from '../components/requests/RequestChecklist'
 import { RequestConversation } from '../components/requests/RequestConversation'
 import { RequestNotes } from '../components/requests/RequestNotes'
+import { CopyButton } from '../components/ui/CopyButton'
 import { DetailList } from '../components/ui/DetailList'
 import { Icon } from '../components/ui/Icon'
 import { TextLink } from '../components/ui/Link'
@@ -57,6 +58,11 @@ export function RequestPage({ id }: { id: string }) {
               </Notice>
             </div>
           ))}
+          {request.hadTrial && request.status !== 'Approved' && (
+            <div className="mb-5">
+              <Notice tone="pending">License number {request.licenseNumber} already had a free trial. If you approve, the school gets no second trial.</Notice>
+            </div>
+          )}
           {request.matches.length > 0 && (
             <div className="mb-5">
               <DuplicatePanel request={request} />
@@ -72,7 +78,7 @@ export function RequestPage({ id }: { id: string }) {
           )}
           {request.status === 'Approved' && !request.schoolId && (
             <div className="mb-5">
-              <Notice>This school was approved, but you removed it from the platform later.</Notice>
+              <Notice>This school was approved. It is not in your list of schools.</Notice>
             </div>
           )}
           {request.declineReason && (
@@ -89,17 +95,26 @@ export function RequestPage({ id }: { id: string }) {
                 <DetailList
                   items={[
                     ['School name', request.name],
+                    [
+                      'Registration code',
+                      <span className="inline-flex flex-wrap items-center gap-3">
+                        <span className="font-medium tracking-wide">{request.code}</span>
+                        <CopyButton code={request.code} />
+                      </span>,
+                    ],
                     ['City', request.city],
                     ['Phone', request.phone],
                     ['Email', request.email],
                     ['License number', request.licenseNumber],
                     ['Mobile number', request.personPhone],
                     ['Number of students', request.studentCount.toLocaleString('en')],
+                    ['Chosen plan', request.planName],
                     ['Date sent', formatDateTime(request.sentAt)],
                     ['Person', request.personName],
                     ['Position', request.personPosition],
                     [
                       'License document',
+                      request.license.url ? (
                       <a
                         href={request.license.url}
                         target="_blank"
@@ -109,7 +124,10 @@ export function RequestPage({ id }: { id: string }) {
                         <Icon name="document" />
                         {request.license.fileName}
                         <span className="sr-only"> (opens in a new tab)</span>
-                      </a>,
+                      </a>
+                      ) : (
+                        <span className="break-all">{request.license.fileName} (only the name is saved in this demo)</span>
+                      ),
                     ],
                   ]}
                 />

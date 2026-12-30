@@ -69,18 +69,23 @@ export function TextAreaField<T extends Record<string, string>>({ form, name, la
   )
 }
 
-export function SelectField<T extends Record<string, string>>({ form, name, label, options }: FieldProps<T> & { options: readonly string[] }) {
+type Option = string | { value: string; label: string }
+
+export function SelectField<T extends Record<string, string>>({ form, name, label, options }: FieldProps<T> & { options: readonly Option[] }) {
   return (
     <FieldFrame name={name} label={label} error={form.errors[name]}>
       <select {...shared(form, name)} onChange={(event) => form.change(name, event.target.value)}>
         <option value="" className="bg-raised">
           Choose one
         </option>
-        {options.map((option) => (
-          <option key={option} className="bg-raised">
-            {option}
-          </option>
-        ))}
+        {options.map((option) => {
+          const { value, label: text } = typeof option === 'string' ? { value: option, label: option } : option
+          return (
+            <option key={value} value={value} className="bg-raised">
+              {text}
+            </option>
+          )
+        })}
       </select>
     </FieldFrame>
   )

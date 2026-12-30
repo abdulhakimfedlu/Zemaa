@@ -5,7 +5,6 @@ import { HomePage } from './pages/HomePage'
 import { InfoPage } from './pages/InfoPage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterSchoolPage } from './pages/RegisterSchoolPage'
-import { RequestStatusPage } from './pages/RequestStatusPage'
 
 /* Each address is loaded as its own page. The web server must send index.html for all of them. */
 export default function App() {
@@ -13,10 +12,13 @@ export default function App() {
 
   if (path === '/') return <HomePage />
   if (path === links.register) return <RegisterSchoolPage />
-  if (path === links.status) return <RequestStatusPage />
+  // Links made before the status check moved to the home page.
+  if (path === '/request-status') {
+    window.location.replace(links.status)
+    return null
+  }
   if (path === links.login) return <LoginPage />
   if (path === links.emails) return <EmailPreviewsPage />
-  if (path === links.setup) return <InfoPage title="Set up your account" text="Account setup is not ready yet. In this preview it counts as done." />
   if (path === links.contact) {
     return (
       <InfoPage title="Contact us" text="Write to us from any email address. Tell us your school name and license number.">

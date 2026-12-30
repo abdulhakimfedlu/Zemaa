@@ -9,7 +9,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Loaded } from '../components/ui/States'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { formatDate, formatMoney, includesText } from '../lib/format'
-import { paymentStatuses } from '../lib/payments'
+import { schoolStatuses } from '../lib/subscription'
 import { useData } from '../lib/useData'
 import type { SchoolSummary } from '../types'
 
@@ -23,7 +23,8 @@ export function PaymentsPage() {
 
   const columns: Column<SchoolSummary>[] = [
     { header: 'School', cell: (school) => <TextLink to={`/schools/${school.id}`}>{school.name}</TextLink> },
-    { header: 'Status', cell: (school) => <StatusLabel status={school.paymentStatus} /> },
+    { header: 'Status', cell: (school) => <StatusLabel status={school.status} /> },
+    { header: 'Plan', cell: (school) => school.planName },
     { header: 'Last payment', cell: (school) => (school.lastPayment ? formatDate(school.lastPayment.paidOn) : none) },
     { header: 'Amount', cell: (school) => (school.lastPayment ? formatMoney(school.lastPayment.amount) : none) },
     { header: 'Next payment due', cell: (school) => (school.nextDueOn ? formatDate(school.nextDueOn) : none) },
@@ -43,22 +44,22 @@ export function PaymentsPage() {
       <Loaded result={result} label="payments">
         {(schools) => {
           const found = schools
-            .filter((school) => includesText(school.name, search) && (!status || school.paymentStatus === status))
+            .filter((school) => includesText(school.name, search) && (!status || school.status === status))
             .sort(
               (a, b) =>
-                paymentStatuses.indexOf(a.paymentStatus) - paymentStatuses.indexOf(b.paymentStatus) ||
+                schoolStatuses.indexOf(a.status) - schoolStatuses.indexOf(b.status) ||
                 (a.nextDueOn ?? '').localeCompare(b.nextDueOn ?? ''),
             )
-          const options = paymentStatuses.map((value) => ({
+          const options = schoolStatuses.map((value) => ({
             value,
-            label: `${value} (${schools.filter((school) => school.paymentStatus === value).length})`,
+            label: `${value} (${schools.filter((school) => school.status === value).length})`,
           }))
 
           return (
             <>
               <FilterBar>
                 <FilterInput label="Search by school name" value={search} onChange={setSearch} />
-                <FilterSelect label="Payment status" value={status} onChange={setStatus} all="All statuses" options={options} />
+                <FilterSelect label="Status" value={status} onChange={setStatus} all="All statuses" options={options} />
               </FilterBar>
               <DataTable
                 key={[search, status].join('|')}

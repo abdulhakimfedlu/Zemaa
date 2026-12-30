@@ -1,4 +1,5 @@
 import type { Answers } from '../../api/requestApi'
+import { planFor } from '../../data/plans'
 import { stepNames } from '../../data/register'
 import { textLink } from '../form/styles'
 
@@ -10,7 +11,7 @@ export function Summary({ answers: a, fileName, onEdit }: SummaryProps) {
       ['School name', a.schoolName], ['Type', a.schoolType], ['Levels', a.levels.join(', ')], ['City', a.city],
       ['Sub-city or area', a.area], ['School phone', a.schoolPhone], ['Website or social page', a.website || 'None'],
     ],
-    [['Students', a.students], ['Teachers', a.teachers], ['License number', a.licenseNumber], ['License file', fileName]],
+    [['Students', a.students], ['Teachers', a.teachers], ['License number', a.licenseNumber], ['License file', fileName], ['Plan', planFor(a.plan, a.students)?.name ?? 'Not chosen']],
     [['Full name', a.fullName], ['Position', a.position], ['Work email', a.email], ['Mobile number', a.mobile]],
   ]
 

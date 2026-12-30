@@ -2,12 +2,11 @@
 
 export const links = {
   register: '/register-school',
-  status: '/request-status',
+  status: '/#status',
   login: '/log-in',
   terms: '/terms',
   privacy: '/privacy',
   contact: '/contact',
-  setup: '/set-up-account',
   emails: '/email-previews',
 }
 

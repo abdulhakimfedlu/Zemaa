@@ -15,7 +15,7 @@ export function RequestConversation({ request }: { request: JoinRequest }) {
 
   return (
     <Panel title="Conversation">
-      <p className="leading-6 text-soft">Only you and {request.name} can see this.</p>
+      <p className="leading-6 text-soft">Your question is also shown to anyone who has the registration code of {request.name}. Do not write private details.</p>
 
       {request.messages.length === 0 ? (
         <p className="mt-5 leading-6 text-faint">

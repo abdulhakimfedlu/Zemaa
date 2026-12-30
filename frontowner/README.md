@@ -73,3 +73,7 @@ export default defineConfig([
 ])
 
 ```
+
+## Requests from the home page
+
+Start the demo server first (see `../demo-server`). Its address is `VITE_SERVER_URL`, by default `http://localhost:4400`.

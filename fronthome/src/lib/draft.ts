@@ -6,7 +6,7 @@ const key = 'zema-register-draft'
 
 export const emptyAnswers: Answers = {
   schoolName: '', schoolType: '', levels: [], city: '', area: '', schoolPhone: '', website: '',
-  students: '', teachers: '', licenseNumber: '', fullName: '', position: '', email: '', mobile: '',
+  students: '', teachers: '', licenseNumber: '', fullName: '', position: '', email: '', mobile: '', plan: '',
 }
 
 export function loadDraft(): { answers: Answers; step: number } {

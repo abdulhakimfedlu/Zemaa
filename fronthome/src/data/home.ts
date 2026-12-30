@@ -1,3 +1,5 @@
+import { trial } from './plans'
+
 /** All text and sample figures on the home page live here. */
 
 export const brand = 'Zema Learn'
@@ -9,6 +11,7 @@ export const navItems: NavItem[] = [
   { label: 'About', href: '#about' },
   { label: 'Feature', href: '#feature', hasMenu: true },
   { label: 'Pricing', href: '#pricing', hasMenu: true },
+  { label: 'Check status', href: '#status' },
   { label: 'Blog', href: '#blog' },
 ]
 
@@ -18,6 +21,9 @@ export const hero = {
   description:
     'Zema Learn connects students, parents, teachers and administrators, so classes, assignments and grades move together without the paperwork.',
   cta: { label: 'Register your school', href: '/register-school' },
+  /** The navbar has less room than the hero. */
+  navCta: 'Register',
+  offer: `Free for ${trial.months} months. No payment needed to start.`,
 }
 
 export type Trend = { direction: 'up' | 'down'; value: string }

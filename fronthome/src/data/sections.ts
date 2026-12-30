@@ -1,5 +1,7 @@
 import type { IconName } from '../components/ui/Icon'
 
+import { trial } from './plans'
+
 /** All text for the sections below the hero. */
 
 type IconText = { icon: IconName; title: string; text: string }
@@ -90,37 +92,18 @@ export const registerSchool = {
   text: 'Bring your school to Zema Learn. We check every request before a school can start.',
 }
 
-/** Placeholder plans. Replace them with the real prices before launch. */
-export const pricing = {
+/** Plan names, prices and limits are in ./plans.ts, not here. */
+export const pricing: { label: string; title: string; description: string; note: string; questions: [string, string][] } = {
   label: 'Pricing',
-  title: 'Simple plans for every school',
+  title: `Free for ${trial.months} months. Then choose the plan that fits your school.`,
   description: 'The school chooses one plan. Students never pay to use it.',
-  note: 'Early prices. They may change before launch.',
-  plans: [
-    {
-      name: 'Starter',
-      price: 'Free',
-      period: '',
-      text: 'Try it with a single class.',
-      features: ['Up to 50 students', 'Class materials', 'Assignments and scores'],
-      featured: false,
-    },
-    {
-      name: 'School',
-      price: '2,500 Birr',
-      period: 'per month',
-      text: 'For one high school.',
-      features: ['Up to 500 students', 'Everything in Starter', 'Enrollment and final grades', 'Announcements'],
-      featured: true,
-    },
-    {
-      name: 'School Plus',
-      price: '6,000 Birr',
-      period: 'per month',
-      text: 'For large schools and several campuses.',
-      features: ['Unlimited students', 'Everything in School', 'Reports for every grade', 'History of changes'],
-      featured: false,
-    },
+  note: 'All plans include private school data, activity history and backups.',
+  questions: [
+    ['Do I pay now?', `No. The first ${trial.months} months are free.`],
+    ['Are we charged automatically?', 'No. We remind you, and you choose when to pay.'],
+    [`What happens after ${trial.months} months?`, 'You choose a plan and pay with Chapa or bank transfer.'],
+    ['Can we change plan?', 'Yes, from the next payment.'],
+    ['Will we lose our data if we do not continue?', 'No, we do not delete it straight away. You can ask for a copy.'],
   ],
 }
 
@@ -166,3 +149,9 @@ export const blog: { label: string; title: string; description: string; posts: P
 }
 
 export const footerText = 'Connecting students, parents, teachers and administrators in one high school platform.'
+
+export const statusCheck = {
+  label: 'Registration',
+  title: 'Check your status',
+  description: 'Enter the code on your registration card to see where your request is.',
+}

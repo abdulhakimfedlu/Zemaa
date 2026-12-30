@@ -32,7 +32,7 @@ export function LoginPage() {
         <p className="mt-6 text-center">
           Waiting for approval?{' '}
           <a href={links.status} className={textLink}>
-            Check your request.
+            Check your status.
           </a>
         </p>
       </div>

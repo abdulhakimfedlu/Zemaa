@@ -39,9 +39,10 @@ export function Navbar() {
         </a>
         <a
           href={action.href}
+          aria-label={action.label}
           className="hidden h-9 items-center justify-center whitespace-nowrap rounded-full bg-main px-4 text-sm font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
         >
-          {action.label}
+          {action.short}
         </a>
         <button
           type="button"
@@ -61,8 +62,8 @@ export function Navbar() {
           aria-label="Mobile"
           className="absolute inset-x-5 top-full mt-3 flex flex-col rounded-2xl border border-main/10 bg-panel p-3 sm:inset-x-8 lg:hidden"
         >
-          <a href={action.href} className="mb-2 self-center rounded-full bg-main px-5 py-2.5 text-center text-sm font-medium text-contrast">
-            {action.label}
+          <a href={action.href} aria-label={action.label} onClick={() => setOpen(false)} className="mb-2 self-center rounded-full bg-main px-5 py-2.5 text-center text-sm font-medium text-contrast">
+            {action.short}
           </a>
           {navItems.map((item) => (
             <a key={item.label} href={`/${item.href}`} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 hover:bg-main/5">

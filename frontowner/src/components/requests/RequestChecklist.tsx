@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { messageOf } from '../../api/errors'
 import { approveRequest, setRequestCheck } from '../../api/ownerApi'
+import { trial } from '../../data/plans'
 import { showToast } from '../../lib/toast'
 import type { JoinRequest, RequestChecks } from '../../types'
 import { Button } from '../ui/Button'
@@ -75,7 +76,7 @@ export function RequestChecklist({ request }: { request: JoinRequest }) {
       {!decided && (
         <>
           <p id="approve-note" className="mb-4 mt-3 leading-6 text-soft">
-            {ready ? 'All checks are done. You can approve this school.' : 'Tick all three to approve this school.'}
+            {ready ? `All checks are done. Approving starts the free trial steps: the trial begins at the first log in, or ${trial.startsAfterDays} days later.` : 'Tick all three to approve this school.'}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button look="main" disabled={!ready} aria-describedby="approve-note" busy={approving} onClick={approve}>

@@ -8,6 +8,7 @@ import { PageHeader } from '../components/ui/PageHeader'
 import { Loaded } from '../components/ui/States'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { formatDate, includesText } from '../lib/format'
+import { schoolStatuses } from '../lib/subscription'
 import { useData } from '../lib/useData'
 import type { SchoolSummary } from '../types'
 
@@ -16,11 +17,12 @@ const columns: Column<SchoolSummary>[] = [
   { header: 'City', cell: (school) => school.city },
   { header: 'Admin', cell: (school) => school.adminName },
   { header: 'Status', cell: (school) => <StatusLabel status={school.status} /> },
-  { header: 'Payment', cell: (school) => <StatusLabel status={school.paymentStatus} /> },
+  { header: 'Plan', cell: (school) => school.planName },
+  { header: 'Trial ends', cell: (school) => (school.trialEndsOn ? formatDate(school.trialEndsOn) : 'No trial') },
   { header: 'Registered', cell: (school) => formatDate(school.registeredAt) },
 ]
 
-const statuses = ['Active', 'Pending', 'Suspended'].map((value) => ({ value, label: value }))
+const statuses = schoolStatuses.map((value) => ({ value, label: value }))
 
 export function SchoolsPage() {
   const result = useData(getSchools)

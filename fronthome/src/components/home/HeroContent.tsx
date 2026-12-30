@@ -30,6 +30,7 @@ export function HeroContent() {
       >
         {action.label}
       </a>
+      <p className="mt-4 text-[15px] tracking-tight text-main/75">{hero.offer}</p>
     </div>
   )
 }
