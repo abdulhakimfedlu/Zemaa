@@ -8,7 +8,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false)
 
   return (
-    <header className="relative z-30 mx-auto flex max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 xl:px-[74px]">
+    <header className="nav-shell relative z-30 mx-auto flex max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 xl:px-[74px]">
       <a href="#home" className="flex h-11 items-center" aria-label={`${brand} home`}>
         <Logo />
       </a>

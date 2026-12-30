@@ -6,7 +6,7 @@ type Student = (typeof sampleStudents)[number]
 /** One student's record, with the person behind every entry. */
 export function StudentCard({ student }: { student: Student }) {
   return (
-    <div className="h-full rounded-3xl border border-main/20 bg-gradient-to-b from-card-top to-card-end p-6 sm:p-8">
+    <div className="box h-full rounded-3xl border border-main/20 bg-gradient-to-b from-card-top to-card-end p-6 sm:p-8">
       <div className="flex items-center gap-4">
         <span className="grid h-12 w-12 place-items-center rounded-full bg-main text-contrast">
           <Icon name="students" className="h-6 w-6" />

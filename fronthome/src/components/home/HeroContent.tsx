@@ -2,17 +2,26 @@ import { hero } from '../../data/home'
 
 export function HeroContent() {
   return (
-    <div className="relative z-10 mx-auto flex max-w-[1000px] flex-col items-center px-5 pt-10 text-center sm:pt-14">
+    <div className="relative z-10 mx-auto font-display flex max-w-[1000px] flex-col items-center px-5 pt-10 text-center sm:pt-14">
       <p className="rounded-full border border-main/10 bg-main/[0.06] px-5 py-1.5 text-[15px] tracking-tight">
         <span className="bg-gradient-to-r from-main to-main/55 bg-clip-text text-transparent">
           {hero.badge}
         </span>
       </p>
 
-      <h1 className="mt-5 text-[clamp(2.1rem,8.6vw,4.625rem)] font-medium leading-[1.1] tracking-[-0.035em]">
+      <h1 className="mt-5 text-[clamp(2.1rem,8.6vw,4.625rem)] font-medium leading-[1.18] tracking-[-0.03em]">
         {hero.titleLines.map((line) => (
           <span key={line} className="block sm:whitespace-nowrap">
-            {line}
+            {line.endsWith(hero.highlight) ? (
+              <>
+                {line.slice(0, -hero.highlight.length)}
+                <span className="inline-block whitespace-nowrap rounded-[0.22em] bg-main px-[0.2em] leading-[1.08] text-contrast">
+                  {hero.highlight}
+                </span>
+              </>
+            ) : (
+              line
+            )}
           </span>
         ))}
       </h1>

@@ -13,7 +13,7 @@ export function DashboardPreview() {
   return (
     <div
       aria-hidden="true"
-      className="relative z-10 mx-auto flex h-[720px] max-w-[1122px] select-none rounded-t-3xl border border-main/[0.16] bg-contrast/50 tracking-tight backdrop-blur-2xl"
+      className="box relative z-10 mx-auto flex h-[720px] max-w-[1122px] select-none rounded-t-3xl border border-main/[0.16] bg-contrast/50 tracking-tight backdrop-blur-2xl"
     >
       <EdgeLight />
 

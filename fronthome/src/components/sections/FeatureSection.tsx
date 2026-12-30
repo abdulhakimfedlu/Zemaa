@@ -15,7 +15,7 @@ type TileProps = { title: string; text: string; className: string; children: Rea
 function Tile({ title, text, className, children }: TileProps) {
   return (
     <li
-      className={`flex flex-col justify-between gap-8 rounded-3xl border border-main/10 bg-[image:var(--tile)] p-6 transition-colors hover:border-main/30 sm:p-8 ${className}`}
+      className={`box flex flex-col justify-between gap-8 rounded-3xl border border-main/10 bg-[image:var(--tile)] p-6 transition-colors hover:border-main/30 sm:p-8 ${className}`}
     >
       <div>
         <h3 className="text-2xl font-medium tracking-[-0.02em]">{title}</h3>

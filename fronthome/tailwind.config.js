@@ -7,6 +7,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
+        // Only the hero uses this one
+        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
         sans: ['"Inter Tight Variable"', 'system-ui', 'sans-serif'],
       },
       colors: {

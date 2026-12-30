@@ -37,7 +37,7 @@ export function PostCard({ post, featured = false, className = '', onOpen }: Pos
       <button
         type="button"
         onClick={onOpen}
-        className="group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-main/10 bg-[color:var(--post)] text-left transition-colors hover:border-main/40 hover:bg-[color:var(--post-hover)]"
+        className="box group flex h-full w-full flex-col overflow-hidden rounded-3xl border border-main/10 bg-[color:var(--post)] text-left transition-colors hover:border-main/40 hover:bg-[color:var(--post-hover)]"
       >
         {featured && <ConnectedVisual />}
         <span className="flex flex-1 flex-col p-6 sm:p-8">
