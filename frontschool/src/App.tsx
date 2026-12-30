@@ -8,6 +8,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NextPartPage } from './pages/NextPartPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PaymentsPage } from './pages/PaymentsPage'
+import { ReceiptPage } from './pages/ReceiptPage'
 import { StudentsPage } from './pages/StudentsPage'
 
 const pages: Record<string, ReactNode> = {
@@ -27,5 +28,8 @@ export default function App() {
   // NOT SECURE: this only chooses a screen. The backend must refuse data without a real login.
   if (!session) return path === '/forgot-password' ? <ForgotPasswordPage /> : <LoginPage />
 
-  return <AppLayout path={path}>{pages[path] ?? <NotFoundPage />}</AppLayout>
+  const receipt = path.match(/^\/payments\/receipt\/(\w+)$/)?.[1]
+  const page = receipt ? <ReceiptPage key={receipt} reference={receipt} /> : pages[path]
+
+  return <AppLayout path={receipt ? '/payments' : path}>{page ?? <NotFoundPage />}</AppLayout>
 }

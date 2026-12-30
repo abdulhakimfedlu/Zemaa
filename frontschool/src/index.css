@@ -11,6 +11,18 @@
   src: url('./assets/fonts/inter-tight-latin-wght-normal.woff2') format('woff2');
 }
 
+/* A receipt is printed as dark text on white, whichever theme is on screen. */
+@media print {
+  :root,
+  :root[data-theme='white'] {
+    color-scheme: light;
+    --ink: 255 255 255;
+    --panel: 255 255 255;
+    --main: 0 0 0;
+    --active: 20 100 50;
+  }
+}
+
 @layer base {
   /* The colors of the home page, as red green blue. Black is the default theme. */
   :root {

@@ -22,16 +22,16 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
   }, [path])
 
   return (
-    <div className="lg:pl-[272px]">
+    <div className="lg:pl-[272px] print:pl-0">
       <button
         type="button"
         onClick={() => main.current?.focus()}
-        className="fixed left-4 top-0 z-50 -translate-y-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent focus:translate-y-4"
+        className="fixed left-4 top-0 z-50 -translate-y-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent focus:translate-y-4 print:hidden"
       >
         Skip to content
       </button>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-[272px] flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-[272px] flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex print:!hidden">
         <Link to="/" aria-label="Dashboard" className="mb-5 flex min-h-11 items-center px-3">
           <Logo />
         </Link>
@@ -39,7 +39,7 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
         <SideMenu path={path} />
       </aside>
 
-      <div className="sticky top-0 z-30 bg-panel">
+      <div className="sticky top-0 z-30 bg-panel print:hidden">
         <header className="flex items-center gap-2 border-b border-line px-4 py-3 sm:gap-3 sm:px-8">
           <Link to="/" aria-label="Dashboard" className="flex min-h-11 min-w-0 items-center lg:hidden">
             {/* On a phone the school's name takes the logo's place beside the mark. */}

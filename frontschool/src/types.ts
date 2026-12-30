@@ -42,14 +42,42 @@ export type Announcement = { id: string; title: string; audience: string; sentAt
 /** The school's plan with Zema Learn. Days are written as 2026-12-30. */
 export type Subscription = {
   planId: string
-  /** A change that starts with the next payment. */
-  nextPlanId?: string
   trialEndsOn: string
   /** The day the next payment is due. Empty before the first payment. */
   paidUntil?: string
 }
 
 export type SubscriptionStatus = 'Free trial' | 'Active' | 'Payment due' | 'Overdue'
+
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled'
+
+/** One payment to Zema Learn, as the server tells it. */
+export type Payment = {
+  reference: string
+  planName: string
+  plan: string
+  /** In birr. */
+  amount: number
+  status: PaymentStatus
+  createdAt: string
+  paidAt?: string
+  nextPaymentOn?: string
+  /** Chapa's page, only while the payment is pending. */
+  checkoutUrl?: string
+  problem?: string
+  /** The server is still asking Chapa every few seconds. */
+  checking: boolean
+}
+
+export type Billing = {
+  school: Subscription & { name: string; students: number }
+  /** Newest first. */
+  payments: Payment[]
+  /** False when the server has no Chapa test key. */
+  ready: boolean
+  /** True when the server stopped answering and this is what was seen last. */
+  offline?: boolean
+}
 
 export type Database = {
   school: SchoolInfo
@@ -67,8 +95,6 @@ export type Database = {
 
 export type SubscriptionData = Subscription & {
   plan: Plan
-  /** The plan the next payment is for. */
-  payPlan: Plan
   status: SubscriptionStatus
   onTrial: boolean
   /** 0 on the last day of the trial. */

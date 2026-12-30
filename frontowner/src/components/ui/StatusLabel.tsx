@@ -1,6 +1,6 @@
-import type { RequestStatus, SchoolStatus } from '../../types'
+import type { OnlinePayment, RequestStatus, SchoolStatus } from '../../types'
 
-type Status = SchoolStatus | RequestStatus
+type Status = SchoolStatus | RequestStatus | OnlinePayment['status']
 
 const colors: Record<Status, string> = {
   Active: 'border-active/40 bg-active/10 text-active',
@@ -13,6 +13,10 @@ const colors: Record<Status, string> = {
   Overdue: 'border-stopped/40 bg-stopped/10 text-stopped',
   Suspended: 'border-stopped/40 bg-stopped/10 text-stopped',
   Declined: 'border-stopped/40 bg-stopped/10 text-stopped',
+  Paid: 'border-active/40 bg-active/10 text-active',
+  Pending: 'border-pending/40 bg-pending/10 text-pending',
+  Failed: 'border-stopped/40 bg-stopped/10 text-stopped',
+  Cancelled: 'border-line-strong bg-tint text-soft',
 }
 
 export function StatusLabel({ status }: { status: Status }) {

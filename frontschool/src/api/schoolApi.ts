@@ -1,9 +1,9 @@
-import { billing, findPlan, priceText, trial } from '../data/plans'
+import { priceText, trial } from '../data/plans'
 import { newSchoolData, sampleData } from '../data/sampleData'
 import { notifyChange } from '../lib/changes'
 import { count, dayOf, formatDate } from '../lib/format'
 import { currentSession } from '../lib/session'
-import { addMonths, daysBefore, describe } from '../lib/subscription'
+import { daysBefore, describe } from '../lib/subscription'
 import type { DashboardData, Database, Notification, SchoolData, SetupStep, Subscription, SubscriptionData, Todo } from '../types'
 import { ApiError } from './errors'
 
@@ -33,7 +33,7 @@ function numberFrom(name: string, otherwise: number) {
 
 let held: { key: string; db: Database } | undefined
 
-/** Plan choices and payments are kept for this tab, so they survive a refresh. */
+/** Payments are remembered for this tab, so they survive a refresh. */
 const storageKey = () => `zema-school-preview-plan:${currentSession()}:${window.location.search}`
 
 function database(): Database {
@@ -90,44 +90,22 @@ function saveSubscription(subscription: Subscription) {
   notifyChange()
 }
 
-/** BACKEND MUST CHECK: the plan has room for the students the school has now. */
-export async function choosePlan(planId: string): Promise<void> {
-  await pause()
-  const db = database()
-  const plan = findPlan(planId)
-  if (db.students.length > plan.students) {
-    throw new ApiError(`${plan.name} is for up to ${plan.students} students. You have ${db.students.length}.`)
-  }
-  const { subscription } = db
-  // Before the first payment the trial takes the new limit at once. After it, the next payment does.
-  saveSubscription(
-    subscription.paidUntil
-      ? { ...subscription, nextPlanId: planId === subscription.planId ? undefined : planId }
-      : { ...subscription, planId, nextPlanId: undefined },
-  )
-}
-
 /**
- * PREVIEW ONLY: no money moves, and this folder holds no Chapa key.
- * BACKEND: create the Chapa checkout on the server, and mark it paid only after Chapa's
- * signed webhook has been checked. Never because the person came back from Chapa.
+ * Copies what the server knows after a real payment, so the bar and the Dashboard agree with
+ * the Payments page. Before any payment the sample stays, so ?trial= still works.
  */
-export async function confirmPayment(): Promise<void> {
-  await pause()
-  const db = database()
-  const { planId, nextPlanId, trialEndsOn, paidUntil } = db.subscription
-  const next = findPlan(nextPlanId ?? planId)
-  if (db.students.length > next.students) throw new ApiError(`Choose a bigger plan first. ${next.name} is for up to ${next.students} students.`)
-  // Paying early loses nothing: the period is added after the trial or the paid time.
-  const from = [dayOf(new Date()), trialEndsOn, paidUntil ?? ''].sort().at(-1)!
-  saveSubscription({ planId: next.id, trialEndsOn, paidUntil: addMonths(from, billing.months) })
+export function applyBilling({ planId, trialEndsOn, paidUntil }: Subscription) {
+  if (!paidUntil) return
+  const { subscription } = database()
+  if (subscription.paidUntil === paidUntil && subscription.planId === planId) return
+  saveSubscription({ planId, trialEndsOn, paidUntil })
 }
 
 /** A sentence about the free trial or the payment, or nothing when there is nothing to do. */
 function billingNeed(subscription: SubscriptionData) {
-  const { status, daysLeft, dueOn, payPlan, paidUntil } = subscription
+  const { status, daysLeft, dueOn, plan, paidUntil } = subscription
   if (status === 'Payment due' || status === 'Overdue') {
-    return { title: `Payment of ${priceText(payPlan)}`, detail: `Was due ${formatDate(dueOn)}`, status }
+    return { title: `Payment of ${priceText(plan)}`, detail: `Was due ${formatDate(dueOn)}`, status }
   }
   if (status === 'Free trial' && !paidUntil && daysLeft <= Math.max(...trial.reminderDays)) {
     return { title: `Free trial: ${count(daysLeft, 'day')} left`, detail: 'Choose a plan and pay before it ends.', status: 'Waiting' as const }

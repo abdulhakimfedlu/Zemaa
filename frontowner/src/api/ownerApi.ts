@@ -10,6 +10,7 @@ import type {
   FirstAdmin,
   JoinRequest,
   Notification,
+  OnlinePayment,
   Payment,
   Plan,
   Profile,
@@ -387,6 +388,15 @@ export const deletePayment = (id: string): Promise<void> =>
   change(() => {
     db.payments = db.payments.filter((payment) => payment.id !== id)
   })
+
+/** From the server. Kept apart from recorded payments, so test money is never counted. */
+export async function getOnlinePayments(): Promise<{ payments: OnlinePayment[]; recorded: number }> {
+  const sent = await server<Omit<OnlinePayment, 'id'>[]>('/owner/payments')
+  return {
+    payments: sent.map((payment) => ({ ...payment, id: payment.reference })),
+    recorded: db.payments.reduce((total, payment) => total + payment.amount, 0),
+  }
+}
 
 /* ---------- Join requests ---------- */
 

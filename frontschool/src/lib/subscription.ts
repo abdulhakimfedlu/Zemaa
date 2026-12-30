@@ -22,7 +22,7 @@ const daysBetween = (from: string, to: string) => Math.round((dateOf(to).getTime
 const graceDays = 7
 
 export function describe(subscription: Subscription, students: number, today = dayOf(new Date())): SubscriptionData {
-  const { planId, nextPlanId, trialEndsOn, paidUntil } = subscription
+  const { planId, trialEndsOn, paidUntil } = subscription
   const plan = findPlan(planId)
   // The last day of the trial is still free.
   const onTrial = today <= trialEndsOn
@@ -33,7 +33,6 @@ export function describe(subscription: Subscription, students: number, today = d
   return {
     ...subscription,
     plan,
-    payPlan: findPlan(nextPlanId ?? planId),
     status,
     onTrial,
     daysLeft: daysBetween(today, trialEndsOn),
