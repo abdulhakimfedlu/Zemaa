@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { links } from '../../data/register'
-import { brand, hero, navItems } from '../../data/home'
+import { useMainAction } from '../../lib/myRequest'
+import { brand, navItems } from '../../data/home'
 import { Icon } from '../ui/Icon'
 import { Logo } from '../ui/Logo'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Navbar() {
   const [open, setOpen] = useState(false)
+  const action = useMainAction()
 
   return (
     <header className="nav-shell relative z-30 mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 pt-5 sm:px-8 xl:px-[74px]">
@@ -36,10 +38,10 @@ export function Navbar() {
           Log in
         </a>
         <a
-          href={hero.cta.href}
-          className="hidden h-11 items-center justify-center whitespace-nowrap rounded-full bg-main px-5 font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
+          href={action.href}
+          className="hidden h-9 items-center justify-center whitespace-nowrap rounded-full bg-main px-4 text-sm font-medium tracking-tight text-contrast transition-colors hover:bg-main/85 lg:flex"
         >
-          {hero.cta.label}
+          {action.label}
         </a>
         <button
           type="button"
@@ -59,8 +61,8 @@ export function Navbar() {
           aria-label="Mobile"
           className="absolute inset-x-5 top-full mt-3 flex flex-col rounded-2xl border border-main/10 bg-panel p-3 sm:inset-x-8 lg:hidden"
         >
-          <a href={hero.cta.href} className="mb-2 rounded-full bg-main px-4 py-3 text-center font-medium text-contrast">
-            {hero.cta.label}
+          <a href={action.href} className="mb-2 self-center rounded-full bg-main px-5 py-2.5 text-center text-sm font-medium text-contrast">
+            {action.label}
           </a>
           {navItems.map((item) => (
             <a key={item.label} href={`/${item.href}`} onClick={() => setOpen(false)} className="rounded-xl px-4 py-3 hover:bg-main/5">

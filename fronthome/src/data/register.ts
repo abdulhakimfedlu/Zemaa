@@ -6,6 +6,9 @@ export const links = {
   login: '/log-in',
   terms: '/terms',
   privacy: '/privacy',
+  contact: '/contact',
+  setup: '/set-up-account',
+  emails: '/email-previews',
 }
 
 /** SAMPLE ADDRESS: replace with the real one before this goes online. */

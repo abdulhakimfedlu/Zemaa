@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { RequestError, isConfirmed, resetPreview, sendDispute, sendRequest, type Answers } from '../api/requestApi'
+import { RequestError, isConfirmed, myRequests, resetPreview, sendDispute, sendRequest, type Answers } from '../api/requestApi'
 import { SelectField, TextField } from '../components/form/Fields'
 import { box, mainButton, plainButton, textLink } from '../components/form/styles'
 import { PageShell } from '../components/layout/PageShell'
@@ -7,9 +7,10 @@ import { ConfirmContact } from '../components/register/ConfirmContact'
 import { LicenseUpload } from '../components/register/LicenseUpload'
 import { Summary } from '../components/register/Summary'
 import { validate, type Errors } from '../components/register/validate'
-import { contactEmail, levels, links, positions, schoolTypes, stepNames } from '../data/register'
+import { levels, links, positions, schoolTypes, stepNames } from '../data/register'
 import { clock, emailProblem, phoneProblem } from '../lib/checks'
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft'
+import { forgetMine, getMine, saveMine } from '../lib/myRequest'
 
 type TextKey = Exclude<keyof Answers, 'levels'>
 
@@ -20,6 +21,16 @@ function startingDraft() {
 }
 
 export function RegisterSchoolPage() {
+  // "Fix and send again" goes straight to the form.
+  const [mine] = useState(() => (new URLSearchParams(window.location.search).has('again') ? null : getMine()))
+  const [another, setAnother] = useState(false)
+  const [mineName, setMineName] = useState('')
+
+  // The name is shown only to someone who has confirmed the email of that request.
+  useEffect(() => {
+    if (mine) void myRequests().then((own) => setMineName(own.find((request) => request.number === mine)?.schoolName ?? ''))
+  }, [mine])
+
   const [start] = useState(startingDraft)
   const [answers, setAnswers] = useState(start.answers)
   const [step, setStep] = useState(start.step)
@@ -90,6 +101,8 @@ export function RegisterSchoolPage() {
     await run(async () => {
       const number = await sendRequest(answers, file!, botField)
       clearDraft()
+      // Only the number is remembered. A bot's made up number is not.
+      if (!botField) saveMine(number)
       moved.current = true
       setDone({ number })
     })
@@ -152,6 +165,29 @@ export function RegisterSchoolPage() {
       <h1 className="text-[clamp(2rem,6vw,3rem)] font-medium leading-[1.12] tracking-[-0.03em]">Register your school</h1>
       <p className="mt-3 text-lg leading-7 text-main/70">Bring your students, parents and teachers into one place.</p>
       <p className="mt-2 font-medium">About 5 minutes. You pay only after we approve your school.</p>
+
+      {mine && !another ? (
+        <div className={`${box} mt-8`}>
+          <h2 className="text-2xl font-medium tracking-[-0.02em]">
+            {mineName ? `You sent a request for ${mineName}` : 'You already sent a request'}
+          </h2>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <a href={`${links.status}?number=${mine}`} className={mainButton}>
+              Check my request
+            </a>
+            <button type="button" onClick={() => setAnother(true)} className={plainButton}>
+              Register a different school
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+      <p className="mt-6 rounded-2xl border border-main/15 px-4 py-3">
+        Already sent a request?{' '}
+        <a href={links.status} className={textLink}>
+          Check it here.
+        </a>
+      </p>
 
       <ol aria-label="Progress" className="mt-8 grid grid-cols-4 gap-2">
         {stepNames.map((name, index) => (
@@ -305,7 +341,7 @@ export function RegisterSchoolPage() {
                 <a href={links.status} className={mainButton}>
                   Check my request
                 </a>
-                <a href={`mailto:${contactEmail}`} className={plainButton}>
+                <a href={links.contact} className={plainButton}>
                   Contact us
                 </a>
                 <button type="button" disabled={sending} onClick={report} className={plainButton}>
@@ -329,6 +365,8 @@ export function RegisterSchoolPage() {
           </button>
         </div>
       </form>
+        </>
+      )}
 
       {/* PREVIEW ONLY: remove with the preview backend. */}
       <p className="mt-4 text-center text-sm text-main/60">
@@ -338,6 +376,7 @@ export function RegisterSchoolPage() {
           onClick={() => {
             resetPreview()
             clearDraft()
+            forgetMine()
             window.location.reload()
           }}
           className={textLink}

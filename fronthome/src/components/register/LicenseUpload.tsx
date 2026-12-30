@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { fileProblem } from '../../lib/checks'
 import { plainButton, textLink } from '../form/styles'
 
-type LicenseUploadProps = { file: File | null; error?: string; onChange: (file: File | null) => void }
+type LicenseUploadProps = { file: File | null; label?: string; error?: string; onChange: (file: File | null) => void }
 
-export function LicenseUpload({ file, error, onChange }: LicenseUploadProps) {
+export function LicenseUpload({ file, label = 'License file', error, onChange }: LicenseUploadProps) {
   const [problem, setProblem] = useState('')
   const [url, setUrl] = useState('')
   const message = problem || error
@@ -28,7 +28,7 @@ export function LicenseUpload({ file, error, onChange }: LicenseUploadProps) {
   return (
     <div className="sm:col-span-2">
       <label htmlFor="license" className="mb-2 block font-medium">
-        License file
+        {label}
       </label>
       {file ? (
         <div className="rounded-xl border border-main/20 p-4">
@@ -40,7 +40,7 @@ export function LicenseUpload({ file, error, onChange }: LicenseUploadProps) {
               Remove
             </button>
           </div>
-          {url && file.type.startsWith('image/') && <img src={url} alt="Preview of your license" className="mt-3 max-h-56 rounded-lg" />}
+          {url && file.type.startsWith('image/') && <img src={url} alt="Preview of your file" className="mt-3 max-h-56 rounded-lg" />}
           {url && file.type === 'application/pdf' && (
             <object data={url} type="application/pdf" aria-label="Preview of your license" className="mt-3 hidden h-56 w-full rounded-lg sm:block">
               The preview cannot be shown here.

@@ -1,4 +1,3 @@
-import { contactEmail } from '../data/register'
 import { fileProblem } from '../lib/checks'
 
 /*
@@ -7,11 +6,16 @@ import { fileProblem } from '../lib/checks'
  * Nothing here is secure. It all runs in the visitor's browser, so anyone can read it,
  * change the saved data or skip it. No email or SMS is sent and no file is uploaded.
  *
- * Every line marked BACKEND MUST CHECK is a rule the server has to repeat:
+ * WHAT THE BACKEND MUST DO
+ *  1. Send the codes by email and SMS, and the emails in data/emails.ts.
+ *  2. Check codes: 6 digits, 10 minutes, 5 wrong tries, one use.
+ *  3. Return a request only to someone who has confirmed its email (a session cookie).
+ *  4. Keep requests and files itself. Here they sit in the browser only to stand in for it.
+ * Every line marked BACKEND MUST CHECK is a rule it has to repeat:
  * codes, license number, phone, limits, file type and size, and the bot field.
  */
 
-export type RequestStatus = 'Received' | 'Checking' | 'Question for you' | 'Approved' | 'Declined'
+export type RequestStatus = 'Received' | 'Checking' | 'Question for you' | 'Approved' | 'Paid' | 'Declined' | 'Cancelled'
 
 export type Answers = {
   schoolName: string
@@ -33,11 +37,16 @@ export type Answers = {
 export type SchoolRequest = Answers & {
   number: string
   status: RequestStatus
-  sentAt: string
+  /** When each status began. */
+  history: { status: RequestStatus; at: string }[]
   licenseFile: string
   question?: string
   reply?: string
+  replyFile?: string
   declineReason?: string
+  /** In Birr, set when approved. */
+  amount?: number
+  accountReady?: boolean
 }
 
 export type Contact = 'email' | 'phone'
@@ -62,24 +71,40 @@ type Store = {
   log: { key: string; at: number }[]
 }
 
-const storageKey = 'zema-requests-preview'
+const storageKey = 'zema-requests-preview-2'
 
-function sample(number: string, status: RequestStatus, schoolName: string, n: number, more: Partial<SchoolRequest> = {}): SchoolRequest {
+/** A path through the statuses, one day apart, so the timeline has dates. */
+const paths: Record<RequestStatus, RequestStatus[]> = {
+  Received: ['Received'],
+  Checking: ['Received', 'Checking'],
+  'Question for you': ['Received', 'Checking', 'Question for you'],
+  Approved: ['Received', 'Checking', 'Approved'],
+  Paid: ['Received', 'Checking', 'Approved', 'Paid'],
+  Declined: ['Received', 'Checking', 'Declined'],
+  Cancelled: ['Received', 'Cancelled'],
+}
+
+function sample(n: number, status: RequestStatus, email: string, schoolName: string, more: Partial<SchoolRequest> = {}): SchoolRequest {
   return {
-    number, status, schoolName,
+    number: `ZL-SAMPLE${n}`, status, schoolName, email,
+    history: paths[status].map((step, i) => ({ status: step, at: `2026-12-${20 + i}T09:00:00` })),
     schoolType: 'Private', levels: ['Secondary'], city: 'Adama', area: 'Sample area', schoolPhone: `+251 900 000 3${n}0`,
     website: '', students: '400', teachers: '25', licenseNumber: `SAMPLE-00${n}`, fullName: 'Sample Person', position: 'Director',
-    email: `office${n}@school.example`, mobile: `+251 900 000 4${n}0`, licenseFile: 'sample-license.pdf', sentAt: '2026-12-20T09:00:00',
+    mobile: `+251 900 000 4${n}0`, licenseFile: 'sample-license.pdf',
     ...more,
   }
 }
 
+/* One email per status, and one email with two requests. */
 const samples: SchoolRequest[] = [
-  sample('ZL-SAMPLE1', 'Received', 'Sample Hill School', 1),
-  sample('ZL-SAMPLE2', 'Checking', 'Sample Lake School', 2),
-  sample('ZL-SAMPLE3', 'Question for you', 'Sample Field School', 3, { question: 'Your license shows another area. Has the school moved?' }),
-  sample('ZL-SAMPLE4', 'Approved', 'Sample Garden School', 4),
-  sample('ZL-SAMPLE5', 'Declined', 'Sample Park School', 5, { declineReason: 'The license file is out of date. Send the current one.' }),
+  sample(1, 'Received', 'received@school.example', 'Sample Hill School'),
+  sample(2, 'Checking', 'checking@school.example', 'Sample Lake School'),
+  sample(3, 'Question for you', 'question@school.example', 'Sample Field School', { question: 'Your license shows another area. Has the school moved?' }),
+  sample(4, 'Approved', 'approved@school.example', 'Sample Garden School', { amount: 2500 }),
+  sample(5, 'Declined', 'declined@school.example', 'Sample Park School', { declineReason: 'The license file is out of date. Send the current one.' }),
+  sample(6, 'Paid', 'paid@school.example', 'Sample River School', { amount: 2500 }),
+  sample(7, 'Checking', 'two@school.example', 'Sample North Campus'),
+  sample(8, 'Approved', 'two@school.example', 'Sample South Campus', { amount: 6000, students: '900' }),
 ]
 
 function load(): Store {
@@ -152,6 +177,7 @@ function limit(rules: [key: string, max: number][], window: number, what: string
 // Kept in memory only, never saved. BACKEND MUST CHECK all of this on the server.
 const codes = new Map<string, { code: string; sentAt: number; tries: number }>()
 const confirmed = new Set<string>()
+const maxTries = 5
 const codeLife = 10 * 60 * 1000
 
 export const isConfirmed = (kind: Contact, value: string) => confirmed.has(targetKey(kind, value))
@@ -168,13 +194,14 @@ function newCode(key: string) {
 
 function spendCode(key: string, typed: string) {
   const entry = codes.get(key)
-  if (!entry || Date.now() - entry.sentAt > codeLife) throw new RequestError('This code is no longer valid. Ask for a new one.')
-  if (entry.tries >= 5) throw new RequestError('Too many wrong tries. Ask for a new code.')
+  if (!entry?.code || Date.now() - entry.sentAt > codeLife) throw new RequestError('This code is no longer valid. Ask for a new one.')
+  if (entry.tries >= maxTries) throw new RequestError('Too many wrong tries. Ask for a new code.')
   if (entry.code !== typed.trim()) {
     entry.tries += 1
+    if (entry.tries >= maxTries) throw new RequestError('Too many wrong tries. Ask for a new code.')
     throw new RequestError('That code is not right. Check it and try again.')
   }
-  entry.tries = 5 // A code works once.
+  codes.set(key, { ...entry, code: '' }) // A code works once.
 }
 
 /** Returns the code only so the preview can show it. A real backend must never return it. */
@@ -219,11 +246,12 @@ export async function sendRequest(answers: Answers, file: File, botField: string
   const exists = fresh().requests.some(
     (request) =>
       request.status !== 'Declined' &&
+      request.status !== 'Cancelled' &&
       (licenseKey(request.licenseNumber) === licenseKey(answers.licenseNumber) || phoneKey(request.mobile) === phoneKey(answers.mobile)),
   )
   if (exists) throw new RequestError('This school may already have a request. Check its status or contact us.', { duplicate: true })
 
-  store.requests.push({ ...answers, number, status: 'Received', sentAt: new Date().toISOString(), licenseFile: file.name })
+  store.requests.push({ ...answers, number, status: 'Received', history: [{ status: 'Received', at: new Date().toISOString() }], licenseFile: file.name })
   save()
   return number
 }
@@ -239,35 +267,111 @@ export async function sendDispute(answers: Answers): Promise<void> {
 
 /* ---------- Checking a request ---------- */
 
-const find = (number: string) => fresh().requests.find((request) => request.number === number.trim().toUpperCase())
-const opened = new Set<string>()
+/*
+ * Who has confirmed an email in this tab. Only request numbers are kept, for 30 minutes.
+ * BACKEND: use a secure, http-only session cookie instead.
+ */
+const sessionKey = 'zema-session'
+const sessionLife = 30 * 60 * 1000
+
+function sessionNumbers(): string[] {
+  try {
+    const session = JSON.parse(sessionStorage.getItem(sessionKey) ?? 'null') as { numbers: string[]; until: number } | null
+    return session && session.until > Date.now() ? session.numbers : []
+  } catch {
+    return []
+  }
+}
+
+export const endSession = () => sessionStorage.removeItem(sessionKey)
 
 /**
- * The answer is the same whether or not the number exists, so numbers cannot be tested.
- * The code comes back only for the preview, and only for a real number.
+ * BACKEND: if the email has a request, send it a code. Answer the same way either way,
+ * so strangers cannot find out who applied. The code comes back only for the preview,
+ * and for every email, so the screen looks the same.
  */
-export async function sendStatusCode(number: string): Promise<string | undefined> {
+export async function sendStatusCode(email: string): Promise<string> {
   await pause()
-  const code = newCode(`status:${number.trim().toUpperCase()}`)
-  return find(number) ? code : undefined
+  return newCode(`status:${targetKey('email', email)}`)
 }
 
-export async function openRequest(number: string, typed: string): Promise<SchoolRequest> {
+/** BACKEND: check the code, then return every request of that email. */
+export async function openRequests(email: string, typed: string): Promise<SchoolRequest[]> {
   await pause()
-  const request = find(number)
-  // BACKEND MUST CHECK: the code, before sending any detail of the request.
-  spendCode(`status:${number.trim().toUpperCase()}`, typed)
-  if (!request) throw new RequestError(`We could not open this request. Check the number or write to ${contactEmail}.`)
-  opened.add(request.number)
-  return structuredClone(request)
+  spendCode(`status:${targetKey('email', email)}`, typed)
+  const own = fresh().requests.filter((request) => targetKey('email', request.email) === targetKey('email', email))
+  sessionStorage.setItem(sessionKey, JSON.stringify({ numbers: own.map((request) => request.number), until: Date.now() + sessionLife }))
+  return structuredClone(own)
 }
 
-export async function sendReply(number: string, reply: string): Promise<SchoolRequest> {
-  await pause()
-  const request = find(number)
-  // BACKEND MUST CHECK: the sender has opened this request with its code.
-  if (!request || !opened.has(request.number)) throw new RequestError('Open your request again.')
-  Object.assign(request, { reply: reply.trim(), status: 'Checking' })
+/** The requests already confirmed in this tab. */
+export async function myRequests(): Promise<SchoolRequest[]> {
+  const numbers = sessionNumbers()
+  return structuredClone(fresh().requests.filter((request) => numbers.includes(request.number)))
+}
+
+/** BACKEND: answer only yes or no, with no detail of the request. */
+export async function isRequestOpen(number: string): Promise<boolean> {
+  const request = fresh().requests.find((item) => item.number === number)
+  return !!request && !['Paid', 'Declined', 'Cancelled'].includes(request.status)
+}
+
+/** BACKEND MUST CHECK: the sender has confirmed the email of this request. */
+function change(number: string, allowed: RequestStatus[], work: (request: SchoolRequest) => void): SchoolRequest {
+  const request = fresh().requests.find((item) => item.number === number)
+  if (!request || !sessionNumbers().includes(number)) throw new RequestError('Please confirm your email again.')
+  if (!allowed.includes(request.status)) throw new RequestError('This request has changed. Reload the page.')
+  work(request)
   save()
   return structuredClone(request)
+}
+
+function setStatus(request: SchoolRequest, status: RequestStatus) {
+  request.status = status
+  request.history.push({ status, at: new Date().toISOString() })
+}
+
+export async function sendReply(number: string, reply: string, file: File | null): Promise<SchoolRequest> {
+  await pause()
+  // BACKEND MUST CHECK: the file type and size again.
+  const problem = file ? await fileProblem(file) : undefined
+  if (problem) throw new RequestError(problem)
+  return change(number, ['Question for you'], (request) => {
+    request.reply = reply.trim()
+    request.replyFile = file?.name
+    setStatus(request, 'Checking')
+  })
+}
+
+export async function cancelRequest(number: string): Promise<SchoolRequest> {
+  await pause()
+  return change(number, ['Received', 'Checking', 'Question for you', 'Approved'], (request) => setStatus(request, 'Cancelled'))
+}
+
+/**
+ * PREVIEW ONLY: no money moves.
+ * BACKEND: create a Chapa checkout for the amount, and mark the request Paid only after
+ * Chapa's signed webhook has been checked. Never because the browser says so.
+ */
+export async function pretendPayment(number: string): Promise<SchoolRequest> {
+  await pause()
+  return change(number, ['Approved'], (request) => setStatus(request, 'Paid'))
+}
+
+export async function markAccountSetUp(number: string): Promise<void> {
+  change(number, ['Paid'], (request) => {
+    request.accountReady = true
+  })
+}
+
+/** PREVIEW ONLY: the owner area is not connected, so this moves your request along. */
+export async function previewStatus(number: string, status: RequestStatus): Promise<SchoolRequest> {
+  const all: RequestStatus[] = ['Received', 'Checking', 'Question for you', 'Approved', 'Paid', 'Declined', 'Cancelled']
+  return change(number, all, (request) => {
+    request.history = paths[status].map((step) => ({ status: step, at: new Date().toISOString() }))
+    request.status = status
+    request.question = 'Your license shows another area. Has the school moved?'
+    request.declineReason = 'The license file is out of date. Send the current one.'
+    request.amount = Number(request.students) > 500 ? 6000 : 2500
+  })
 }

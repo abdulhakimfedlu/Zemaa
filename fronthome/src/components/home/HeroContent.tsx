@@ -1,6 +1,9 @@
 import { hero } from '../../data/home'
+import { useMainAction } from '../../lib/myRequest'
 
 export function HeroContent() {
+  const action = useMainAction()
+
   return (
     <div className="relative z-10 mx-auto font-display flex max-w-[1000px] flex-col items-center px-5 pt-10 text-center sm:pt-14">
       <p className="rounded-full border border-main/10 bg-main/[0.06] px-5 py-1.5 text-[15px] tracking-tight">
@@ -22,10 +25,10 @@ export function HeroContent() {
       </p>
 
       <a
-        href={hero.cta.href}
+        href={action.href}
         className="mt-9 flex h-[58px] min-w-[204px] px-8 items-center justify-center rounded-full border-2 border-main/60 bg-[radial-gradient(60%_70%_at_50%_100%,rgb(var(--glow)/0.35),rgb(var(--panel)/0.9))] text-lg font-semibold tracking-tight shadow-[0_0_24px_rgb(var(--main)/0.12)] transition-shadow hover:shadow-[0_0_36px_rgb(var(--main)/0.35)]"
       >
-        {hero.cta.label}
+        {action.label}
       </a>
     </div>
   )
