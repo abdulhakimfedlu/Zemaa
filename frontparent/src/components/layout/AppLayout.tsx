@@ -1,0 +1,55 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import type { Child, Me } from '../../types'
+import { Link } from '../ui/Link'
+import { Logo } from '../ui/Logo'
+import { ThemeToggle } from '../ui/ThemeToggle'
+import { ChildSwitch } from './ChildSwitch'
+import { DemoBar } from './DemoBar'
+import { BottomMenu, SideMenu } from './Menu'
+import { NotificationBell } from './NotificationBell'
+
+/** Without a child there is no menu, because every page is about one. */
+export function AppLayout({ me, child, page, path, children }: { me: Me; child?: Child; page: string; path: string; children: ReactNode }) {
+  const main = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [path])
+
+  return (
+    <div className="lg:pl-[272px]">
+      <button
+        type="button"
+        onClick={() => main.current?.focus()}
+        className="fixed left-4 top-0 z-50 -translate-y-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent focus:translate-y-4"
+      >
+        Skip to content
+      </button>
+
+      <aside className="fixed inset-y-0 left-0 hidden w-[272px] flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
+        <Link to="/" aria-label="Home" className="mb-5 flex min-h-12 items-center px-3">
+          <Logo />
+        </Link>
+        {child && <SideMenu child={child} page={page} />}
+        <div className="mt-auto border-t border-line px-3 pb-1 pt-4">
+          <p className="break-words font-medium leading-6">{me.name}</p>
+          <p className="text-sm text-faint">Parent</p>
+        </div>
+      </aside>
+
+      <DemoBar parent={me.id} />
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-ink px-4 py-2.5 sm:px-8">
+        {child ? <ChildSwitch child={child} all={me.children} page={page} /> : <span className="flex min-h-[52px] items-center text-lg font-medium lg:hidden">Zema Learn.</span>}
+        <div className="ml-auto flex min-h-[52px] shrink-0 items-center gap-2">
+          <ThemeToggle />
+          <NotificationBell />
+        </div>
+      </header>
+
+      <main ref={main} tabIndex={-1} className="mx-auto max-w-[1100px] px-4 pb-32 pt-7 outline-none sm:px-8 lg:py-10">
+        {children}
+      </main>
+      {child && <BottomMenu child={child} page={page} />}
+    </div>
+  )
+}
