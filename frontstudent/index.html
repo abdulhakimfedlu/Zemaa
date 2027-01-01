@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Zema Learn Student</title>
+    <meta name="robots" content="noindex" />
+    <script>
+      // Before the first paint, so someone who chose white never sees a black flash.
+      try {
+        if (localStorage.getItem('zema-theme') === 'white') document.documentElement.dataset.theme = 'white'
+      } catch {
+        // Storage can be blocked. The page then starts black.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
