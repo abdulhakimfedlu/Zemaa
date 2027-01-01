@@ -41,6 +41,22 @@ export type Notice = {
   sentAt?: string
 }
 
+/** Why a child was absent, from one parent to the homeroom teacher. One for each student and day. */
+export type AbsenceReason = {
+  id: string
+  studentId: string
+  parentId: string
+  date: string
+  reason: string
+  note: string
+  at: string
+  answer?: 'Accepted' | 'Not accepted'
+  answeredAt?: string
+}
+
+/** What both sides see. */
+export type ReasonState = 'Sent' | 'Accepted' | 'Not accepted'
+
 export type Undo = { date: string; until: number; records: AttendanceRecord[]; waiting: Notice[]; /** What students see until the time is over. */ seen: AttendanceRecord[] }
 
 /** One part of a grading plan. All parts of a plan make 100 points. */
@@ -94,7 +110,7 @@ export type Announcement = { id: string; title: string; text?: string; audience:
 export type StudentAccount = { salt: string; hash: string }
 
 export type Database = {
-  school: { name: string; plan: SchoolPlan; paused?: boolean }
+  school: { name: string; plan: SchoolPlan; phone: string; paused?: boolean }
   terms: Term[]
   teachers: Teacher[]
   classes: ClassRoom[]
@@ -110,6 +126,7 @@ export type Database = {
   books: Record<string, Book>
   messages: ClassMessage[]
   chats: Chat[]
+  reasons: AbsenceReason[]
   /** In-app notices for these students and their parents. */
   familyNotes: { id: string; studentIds: string[]; text: string; at: string }[]
   /** By teacher. */
@@ -128,6 +145,8 @@ export type Database = {
   leftStudents: string[]
   /** DEMO ONLY: acts as if the internet is off. */
   pretendOffline: boolean
+  /** DEMO ONLY: the complete records of other schools. Only frontparent reads them, for a parent with a child there. */
+  otherSchools: Database[]
 }
 
 /* ---------- What the pages receive ---------- */
@@ -174,6 +193,8 @@ export type AttendanceData = {
   /** Parents who will be told, and when. */
   waiting?: { parents: number; at: number }
   notified: { id: string; parent: string; student: string; kind: Notice['kind']; sms: boolean; state: Notice['state'] }[]
+  /** Only for the homeroom teacher. */
+  reasons: { id: string; studentId: string; parent: string; reason: string; note: string; state: ReasonState }[]
   /** Students who are not present and have no parent to tell. */
   noParent: string[]
   /** Absent again after a correction. No second SMS is sent on one day. */

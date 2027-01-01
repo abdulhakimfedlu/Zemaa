@@ -6,6 +6,7 @@
 import { addDays, dayOf, isSchoolDay } from '../lib/format'
 import type { AttendanceRecord, AttendanceStatus, Book, Chat, ClassRoom, Database, Mark, Parent, Student, Teacher, Teaching } from '../types'
 import { readyPlans } from './readyPlans'
+import { secondSchool } from './secondSchool'
 
 const firstNames = ['Abel', 'Bethel', 'Caleb', 'Dagim', 'Eden', 'Fikir', 'Gelila', 'Henok', 'Iman', 'Kaleb', 'Lidya', 'Mahlet', 'Nahom', 'Rahel', 'Saron', 'Tsion', 'Yared', 'Zewdu', 'Amen', 'Biruk']
 const familyNames = ['Tesfaye', 'Assefa', 'Negash', 'Desta', 'Mulugeta', 'Yilma', 'Wolde', 'Ayele', 'Gebre', 'Lemma', 'Shiferaw', 'Kassa', 'Fantahun', 'Abera', 'Demissie', 'Getachew', 'Teklu', 'Belay', 'Hailu', 'Sisay']
@@ -136,12 +137,13 @@ export function sampleData(now = new Date()): Database {
       messages: [{ id: 'chat-4', from: 'parent', text: 'Thank you for your help this year.', at: at(20, '10:30'), state: 'Seen' }],
     },
   ]
+  const terms = [
+    { id: 'term-1', name: 'First term', startsOn: '2026-09-14', endsOn: '2027-01-29' },
+    { id: 'term-2', name: 'Second term', startsOn: '2027-02-15', endsOn: '2027-06-25' },
+  ]
   return {
-    school: { name: 'Hope School', plan: 'Free trial' },
-    terms: [
-      { id: 'term-1', name: 'First term', startsOn: '2026-09-14', endsOn: '2027-01-29' },
-      { id: 'term-2', name: 'Second term', startsOn: '2027-02-15', endsOn: '2027-06-25' },
-    ],
+    school: { name: 'Hope School', plan: 'Free trial', phone: '+251 900 200 001' },
+    terms,
     teachers, classes, teaching, students, parents,
     announcements: [
       { id: 'note-4', title: 'The library is open until 5 on Tuesdays', text: 'Bring your student card. You can borrow two books.', audience: 'All students', sentAt: at(1, '08:30') },
@@ -158,6 +160,7 @@ export function sampleData(now = new Date()): Database {
     ],
     chats,
     familyNotes: [],
+    reasons: [],
     quietHours: {},
     read: {},
     studentAccounts: {},
@@ -166,5 +169,6 @@ export function sampleData(now = new Date()): Database {
     parentRead: {},
     leftStudents: ['student-40'],
     pretendOffline: false,
+    otherSchools: [secondSchool(now, terms)],
   }
 }

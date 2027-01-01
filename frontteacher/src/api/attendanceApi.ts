@@ -1,5 +1,6 @@
 import { failingParentId, undoSeconds } from '../data/demo'
 import { firstName, formatDay, today } from '../lib/format'
+import { reasonState } from '../lib/reasons'
 import type { AttendanceData, AttendanceStatus, Database, Notice, Undo } from '../types'
 import { me, ownRoom, parentsOf, studentsOf } from './access'
 import { ApiError } from './errors'
@@ -37,11 +38,16 @@ export const getAttendance = (path: string) =>
         notified: notices
           .filter((notice) => notice.state !== 'Waiting')
           .map(({ id, parentId, studentId, kind, sms, state }) => ({ id, parent: db.parents.find((parent) => parent.id === parentId)?.name ?? '', student: nameOf(studentId), kind, sms, state })),
+        reasons: homeroom
+          ? db.reasons
+              .filter((item) => item.date === date && students.some(({ id }) => id === item.studentId) && ['Absent', 'Excused'].includes(records.get(item.studentId) ?? ''))
+              .map((item) => ({ id: item.id, studentId: item.studentId, parent: db.parents.find(({ id }) => id === item.parentId)?.name ?? 'Parent', reason: item.reason, note: item.note, state: reasonState(item, records.get(item.studentId)) }))
+          : [],
         noParent: isToday ? students.filter(({ id }) => (records.get(id) ?? 'Present') !== 'Present' && parentsOf(db, id).length === 0).map(({ name }) => name) : [],
         notToldAgain: students.filter(({ id }) => records.get(id) === 'Absent' && notices.some((notice) => notice.studentId === id && notice.kind === 'Correction' && notice.state !== 'Waiting')).map(({ name }) => name),
       }
     },
-    (data) => ({ ...data, rows: [], notified: [], noParent: [], notToldAgain: [], waiting: undefined }),
+    (data) => ({ ...data, rows: [], reasons: [], notified: [], noParent: [], notToldAgain: [], waiting: undefined }),
   )
 
 /** Replaces what is waiting for one student with what the parents must still hear today. */
@@ -100,6 +106,29 @@ export const undoAttendance = (roomId: string, date: string) =>
     db.notices = [...db.notices.filter((notice) => !isSame(notice) || notice.state !== 'Waiting'), ...undo.waiting.map((notice) => ({ ...notice, sendAt: Date.now() + waitMs }))]
     delete db.undo[classRoom.id]
     return Object.fromEntries(undo.records.map((record) => [record.studentId, record.status]))
+  })
+
+/** Only the homeroom teacher decides. "Accepted" changes Absent to Excused, and tells the parents in the app. */
+export const answerReason = (reasonId: string, accept: boolean) =>
+  change((db) => {
+    const reason = db.reasons.find((item) => item.id === reasonId)
+    const isIt = (record: { studentId: string; date: string }) => record.studentId === reason?.studentId && record.date === reason.date
+    const record = db.attendance.find(isIt)
+    if (!reason || !record || !db.classes.some((room) => room.id === record.classId && room.homeroomTeacherId === me(db).id)) throw new ApiError('This reason cannot be answered.')
+    if (record.status !== 'Absent') throw new ApiError('This student is not marked absent any more.')
+
+    Object.assign(reason, { answer: accept ? 'Accepted' : 'Not accepted', answeredAt: new Date().toISOString() })
+    if (!accept) return
+    record.status = 'Excused'
+    // An undo that is still open must not bring the absence back.
+    const undo = db.undo[record.classId]
+    for (const before of undo ? [...undo.records, ...undo.seen] : []) if (isIt(before) && before.status === 'Absent') before.status = 'Excused'
+
+    const name = firstName(db.students.find((student) => student.id === reason.studentId)!.name)
+    const now = Date.now()
+    for (const parent of parentsOf(db, reason.studentId)) {
+      db.notices.push({ id: newId(), classId: record.classId, studentId: reason.studentId, parentId: parent.id, date: reason.date, kind: 'Excused', text: `${name} is excused on ${formatDay(reason.date)}.`, sms: false, state: 'Sent', sendAt: now, sentAt: new Date(now).toISOString() })
+    }
   })
 
 export const sendAgain = (noticeId: string) =>

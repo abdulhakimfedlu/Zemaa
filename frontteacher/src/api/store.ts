@@ -17,8 +17,10 @@ const storageKey = 'zema-teacher-data-1'
 function load(): Database | null {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) ?? 'null') as Database | null
-    // Lists that were added later are not in older saved records.
-    return saved && { ...sampleData(), ...saved }
+    if (!saved) return null
+    // What was added later is not in older saved records.
+    const fresh = sampleData()
+    return { ...fresh, ...saved, school: { ...fresh.school, ...saved.school } }
   } catch {
     return null
   }

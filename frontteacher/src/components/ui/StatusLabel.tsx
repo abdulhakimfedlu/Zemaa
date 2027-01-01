@@ -1,6 +1,6 @@
-import type { AttendanceStatus } from '../../types'
+import type { AttendanceStatus, ReasonState } from '../../types'
 
-export type Status = AttendanceStatus | 'Published' | 'Private' | 'Closed' | 'Not saved yet' | 'Sent' | 'Waiting' | 'Failed' | 'Unread' | 'Reported'
+export type Status = AttendanceStatus | ReasonState | 'Published' | 'Private' | 'Closed' | 'Not saved yet' | 'Sent' | 'Waiting' | 'Failed' | 'Unread' | 'Reported'
 
 const good = 'border-active/40 bg-active/10 text-active'
 const wait = 'border-pending/40 bg-pending/10 text-pending'
@@ -11,6 +11,7 @@ const plain = 'border-line-strong bg-tint text-soft'
 const colors: Record<Status, string> = {
   Present: good, Late: wait, Absent: bad, Excused: plain,
   Published: good, Private: plain, Closed: plain, 'Not saved yet': wait,
+  Accepted: good, 'Not accepted': bad,
   Sent: good, Waiting: wait, Failed: bad, Unread: wait, Reported: wait,
 }
 

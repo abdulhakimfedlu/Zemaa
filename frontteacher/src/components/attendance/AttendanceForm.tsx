@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { saveAttendance, undoAttendance } from '../../api/attendanceApi'
+import { answerReason, saveAttendance, undoAttendance } from '../../api/attendanceApi'
 import { undoSeconds } from '../../data/demo'
 import { getDraft, setDraft } from '../../lib/drafts'
 import { count, today } from '../../lib/format'
@@ -8,6 +8,7 @@ import { useNow } from '../../lib/useNow'
 import type { AttendanceData, AttendanceStatus } from '../../types'
 import { Button } from '../ui/Button'
 import { Notice } from '../ui/Notice'
+import { StatusLabel } from '../ui/StatusLabel'
 import { rows } from '../ui/styles'
 
 type Statuses = Record<string, AttendanceStatus>
@@ -67,6 +68,13 @@ export function AttendanceForm({ room, data }: { room: string; data: AttendanceD
     }
   }
 
+  async function answer(reasonId: string, studentId: string, accept: boolean) {
+    setSaved('')
+    if (!(await run(() => answerReason(reasonId, accept)))) return
+    // The row follows the saved status again. What was changed for others stays.
+    keep(Object.fromEntries(Object.entries(changed).filter(([id, status]) => id !== studentId && status !== data.rows.find((row) => row.id === id)?.status)))
+  }
+
   const seconds = data.undoUntil ? Math.min(undoSeconds, Math.max(1, Math.ceil((data.undoUntil - now) / 1000))) : 0
   const time = seconds > 60 ? count(Math.ceil(seconds / 60), 'minute') : count(seconds, 'second')
 
@@ -74,26 +82,33 @@ export function AttendanceForm({ room, data }: { room: string; data: AttendanceD
     <div className="space-y-5">
       <ul className={rows}>
         {data.rows.map((student) => (
-          <li key={student.id} className="items-center gap-4 px-4 py-3 sm:px-5 md:flex">
-            <span className="block min-w-0 flex-1 font-medium">
-              {student.name} <span className="text-sm font-normal text-faint">{student.studentNumber}</span>
-            </span>
-            <span role="group" aria-label={student.name} className="mt-2 grid grid-cols-4 gap-1.5 md:mt-0 md:w-[380px]">
-              {choices.map((status) => (
-                <button
-                  key={status}
-                  type="button"
-                  aria-pressed={statusOf(student.id) === status}
-                  onClick={() => {
-                    setSaved('')
-                    keep({ ...changed, [student.id]: status })
-                  }}
-                  className={`min-h-11 rounded-xl border px-1 text-sm transition-colors ${statusOf(student.id) === status ? chosen[status] : 'border-line text-soft hover:bg-tint'}`}
-                >
-                  {status}
-                </button>
+          <li key={student.id} className="px-4 py-3 sm:px-5">
+            <div className="items-center gap-4 md:flex">
+              <span className="block min-w-0 flex-1 font-medium">
+                {student.name} <span className="text-sm font-normal text-faint">{student.studentNumber}</span>
+              </span>
+              <span role="group" aria-label={student.name} className="mt-2 grid grid-cols-4 gap-1.5 md:mt-0 md:w-[380px]">
+                {choices.map((status) => (
+                  <button
+                    key={status}
+                    type="button"
+                    aria-pressed={statusOf(student.id) === status}
+                    onClick={() => {
+                      setSaved('')
+                      keep({ ...changed, [student.id]: status })
+                    }}
+                    className={`min-h-11 rounded-xl border px-1 text-sm transition-colors ${statusOf(student.id) === status ? chosen[status] : 'border-line text-soft hover:bg-tint'}`}
+                  >
+                    {status}
+                  </button>
+                ))}
+              </span>
+            </div>
+            {data.reasons
+              .filter((reason) => reason.studentId === student.id)
+              .map((reason) => (
+                <Reason key={reason.id} reason={reason} canAnswer={student.status === 'Absent' && reason.state === 'Sent'} busy={busy} onAnswer={(accept) => answer(reason.id, student.id, accept)} />
               ))}
-            </span>
           </li>
         ))}
       </ul>
@@ -132,6 +147,33 @@ export function AttendanceForm({ room, data }: { room: string; data: AttendanceD
         </Button>
       </div>
       {data.date !== today() && <p className="text-sm text-faint">A change to a day before sends no messages.</p>}
+    </div>
+  )
+}
+
+type ReasonProps = { reason: AttendanceData['reasons'][number]; canAnswer: boolean; busy: boolean; onAnswer: (accept: boolean) => void }
+
+/** What the parent wrote about the absence. Accepting it changes Absent to Excused. */
+function Reason({ reason: { parent, reason, note, state }, canAnswer, busy, onAnswer }: ReasonProps) {
+  return (
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-tint px-4 py-3">
+      <div className="min-w-0">
+        <p className="text-sm text-faint">Reason from {parent}</p>
+        <p className="break-words font-medium">{reason}</p>
+        {note && <p className="break-words leading-6 text-soft">{note}</p>}
+      </div>
+      {canAnswer ? (
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={busy} onClick={() => onAnswer(true)}>
+            Accept as excused
+          </Button>
+          <Button disabled={busy} onClick={() => onAnswer(false)}>
+            Do not accept
+          </Button>
+        </div>
+      ) : (
+        <StatusLabel status={state} />
+      )}
     </div>
   )
 }
