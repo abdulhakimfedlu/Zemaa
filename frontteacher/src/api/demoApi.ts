@@ -146,6 +146,14 @@ export const sendAnnouncement = (title: string, audience: string) =>
 
 export const setPaused = (paused: boolean) => changeNow((db) => void (db.school.paused = paused))
 
+/** As the school would. The parent sees nothing of this child any more, and gets nothing that still waits. */
+export const removeLink = (parentId: string, studentId: string) =>
+  changeNow((db) => {
+    const parent = db.parents.find((item) => item.id === parentId)
+    if (parent) parent.children = parent.children.filter((child) => child.studentId !== studentId)
+    db.notices = db.notices.filter((notice) => notice.parentId !== parentId || notice.studentId !== studentId || notice.state !== 'Waiting')
+  })
+
 /** The student logs in with the card again, and chooses a new password. */
 export const newLoginCard = (studentId: string) => changeNow((db) => void delete db.studentAccounts[studentId])
 

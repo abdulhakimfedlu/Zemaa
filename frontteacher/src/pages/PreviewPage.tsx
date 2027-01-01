@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { sendDue } from '../api/attendanceApi'
-import { getDemo, newLoginCard, reopenTerm, sendAnnouncement, setPaused, setPlan, setPretendOffline, startAgain, type DemoData } from '../api/demoApi'
+import { getDemo, newLoginCard, removeLink, reopenTerm, sendAnnouncement, setPaused, setPlan, setPretendOffline, startAgain, type DemoData } from '../api/demoApi'
 import { FamilyView } from '../components/preview/FamilyView'
 import { Button } from '../components/ui/Button'
 import { Confirm } from '../components/ui/Confirm'
@@ -66,6 +66,16 @@ function Families({ data: { students } }: { data: DemoData }) {
             Login card for the student app: {student.username}, {student.password || 'own password'}
           </p>
           {!student.password && <Button onClick={() => newLoginCard(student.id)}>Give a new login card</Button>}
+          {parent && (
+            <Button
+              onClick={() => {
+                removeLink(parent, student.id)
+                setViewer('')
+              }}
+            >
+              Remove this parent from the student
+            </Button>
+          )}
         </div>
       </Panel>
       <FamilyView key={`${student.id}|${parent}`} studentId={student.id} parentId={parent} />

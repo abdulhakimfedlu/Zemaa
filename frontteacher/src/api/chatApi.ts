@@ -22,7 +22,8 @@ export const unreadChats = (db: Database) => (planHasChat(db) ? db.chats.filter(
 export function chatTitle(db: Database, parentId: string, studentId: string) {
   const student = db.students.find((item) => item.id === studentId)
   const parent = parentsOf(db, studentId).find((item) => item.id === parentId)
-  if (!student || !parent) return ''
+  // The school removed the link. The teacher can still read the old chat.
+  if (!student || !parent) return `${db.parents.find((item) => item.id === parentId)?.name ?? 'Parent'}, no longer a contact of ${student ? firstName(student.name) : 'this student'}`
   const room = db.classes.find((item) => item.id === student.classId)
   return `${parent.name}, ${parent.relationship.toLowerCase()} of ${firstName(student.name)} (${room?.name ?? 'no class'})`
 }

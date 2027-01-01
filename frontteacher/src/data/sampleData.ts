@@ -163,6 +163,7 @@ export function sampleData(now = new Date()): Database {
     studentAccounts: {},
     studentRead: {},
     studentDone: {},
+    parentRead: {},
     leftStudents: ['student-40'],
     pretendOffline: false,
   }

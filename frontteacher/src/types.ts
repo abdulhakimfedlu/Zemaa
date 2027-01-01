@@ -120,6 +120,8 @@ export type Database = {
   studentAccounts: Record<string, StudentAccount>
   /** Notification ids each student has read. */
   studentRead: Record<string, string[]>
+  /** What a parent has read about one child, by "parent-1|student-1". Never counts as read by the student. */
+  parentRead: Record<string, string[]>
   /** Messages with a date that each student ticked as done. Nobody else sees this. */
   studentDone: Record<string, string[]>
   /** Students who left or graduated. They keep their old grades and get nothing new. */
