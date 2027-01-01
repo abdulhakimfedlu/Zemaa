@@ -1,4 +1,4 @@
-import { priceText, trial } from '../data/plans'
+import { findPlan, priceText, trial } from '../data/plans'
 import { newSchoolData, sampleData } from '../data/sampleData'
 import { notifyChange } from '../lib/changes'
 import { count, dayOf, formatDate } from '../lib/format'
@@ -33,7 +33,7 @@ function numberFrom(name: string, otherwise: number) {
 
 let held: { key: string; db: Database } | undefined
 
-/** Payments are remembered for this tab, so they survive a refresh. */
+/** A chosen plan is remembered for this tab, so it survives a refresh. */
 const storageKey = () => `zema-school-preview-plan:${currentSession()}:${window.location.search}`
 
 function database(): Database {
@@ -90,15 +90,15 @@ function saveSubscription(subscription: Subscription) {
   notifyChange()
 }
 
-/**
- * Copies what the server knows after a real payment, so the bar and the Dashboard agree with
- * the Payments page. Before any payment the sample stays, so ?trial= still works.
- */
-export function applyBilling({ planId, trialEndsOn, paidUntil }: Subscription) {
-  if (!paidUntil) return
-  const { subscription } = database()
-  if (subscription.paidUntil === paidUntil && subscription.planId === planId) return
-  saveSubscription({ planId, trialEndsOn, paidUntil })
+/** BACKEND: also check that the plan has room for the students the school has. */
+export async function choosePlan(planId: string): Promise<void> {
+  await pause()
+  const { students, subscription } = database()
+  const plan = findPlan(planId)
+  if (students.length > plan.students) {
+    throw new ApiError(`${plan.name} is for up to ${plan.students} students. You have ${students.length}.`)
+  }
+  saveSubscription({ ...subscription, planId })
 }
 
 /** A sentence about the free trial or the payment, or nothing when there is nothing to do. */
@@ -108,7 +108,7 @@ function billingNeed(subscription: SubscriptionData) {
     return { title: `Payment of ${priceText(plan)}`, detail: `Was due ${formatDate(dueOn)}`, status }
   }
   if (status === 'Free trial' && !paidUntil && daysLeft <= Math.max(...trial.reminderDays)) {
-    return { title: `Free trial: ${count(daysLeft, 'day')} left`, detail: 'Choose a plan and pay before it ends.', status: 'Waiting' as const }
+    return { title: `Free trial: ${count(daysLeft, 'day')} left`, detail: 'Choose a plan before it ends.', status: 'Waiting' as const }
   }
   return null
 }
@@ -185,5 +185,12 @@ export const getDashboard = (): Promise<DashboardData> =>
     todos: todos(db),
     totals: { students: db.students.length, teachers: db.teachers.length, parents: db.parents.length, classes: db.classes.length },
     announcements: [...db.announcements].sort((a, b) => b.sentAt.localeCompare(a.sentAt)).slice(0, 3),
+    classes: db.classes.map(({ id, name, homeroomTeacherId }) => ({
+      id,
+      name,
+      teacher: db.teachers.find((teacher) => teacher.id === homeroomTeacherId)?.name,
+      students: db.students.filter((student) => student.classId === id).length,
+    })),
+    adminName: db.school.adminName,
     subscription: subscriptionOf(db),
   }))

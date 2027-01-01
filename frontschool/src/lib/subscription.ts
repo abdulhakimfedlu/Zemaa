@@ -3,7 +3,7 @@
  * The trial starts at the first log in, or 14 days after approval, whichever is first, and
  * there is one per license number. A school is never suspended automatically.
  */
-import { findPlan, nearLimit, plans } from '../data/plans'
+import { findPlan, nearLimit, plans, trial } from '../data/plans'
 import type { Subscription, SubscriptionData } from '../types'
 import { addDays, dayOf } from './format'
 
@@ -42,6 +42,10 @@ export function describe(subscription: Subscription, students: number, today = d
     biggerPlan: plans.find((other) => other.students > plan.students),
   }
 }
+
+/** How much of the free trial has passed, from 0 to 1. */
+export const trialUsed = ({ trialEndsOn, daysLeft }: SubscriptionData) =>
+  Math.min(1, Math.max(0, 1 - daysLeft / daysBetween(addMonths(trialEndsOn, -trial.months), trialEndsOn)))
 
 /** The day the trial ends, seen from one of the reminder days. */
 export const daysBefore = (day: string, days: number) => dayOf(addDays(dateOf(day), -days))

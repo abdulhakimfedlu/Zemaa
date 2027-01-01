@@ -1,6 +1,7 @@
 import type { SetupStep } from '../../types'
 import { ButtonLink } from '../ui/Button'
 import { Icon } from '../ui/Icon'
+import { Meter } from '../ui/Meter'
 import { Panel } from '../ui/Panel'
 import { StatusLabel } from '../ui/StatusLabel'
 
@@ -11,6 +12,9 @@ export function SetupChecklist({ steps }: { steps: SetupStep[] }) {
 
   return (
     <Panel title={`Set up your school: ${done} of ${steps.length} done`}>
+      <div className="mb-5">
+        <Meter part={done / steps.length} />
+      </div>
       <ol className="divide-y divide-line">
         {steps.map((step, index) => (
           <li key={step.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">

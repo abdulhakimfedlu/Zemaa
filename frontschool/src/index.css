@@ -11,18 +11,6 @@
   src: url('./assets/fonts/inter-tight-latin-wght-normal.woff2') format('woff2');
 }
 
-/* A receipt is printed as dark text on white, whichever theme is on screen. */
-@media print {
-  :root,
-  :root[data-theme='white'] {
-    color-scheme: light;
-    --ink: 255 255 255;
-    --panel: 255 255 255;
-    --main: 0 0 0;
-    --active: 20 100 50;
-  }
-}
-
 @layer base {
   /* The colors of the home page, as red green blue. Black is the default theme. */
   :root {
@@ -102,4 +90,35 @@
 /* Holds everything else still, so colors do not fade twice */
 .theme-changing * {
   transition: none !important;
+}
+
+/* Pages and panels ease in, and bars grow to their value. Add .rise-1 to .rise-5 to follow on. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 500ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  .rise-1 { animation-delay: 60ms; }
+  .rise-2 { animation-delay: 120ms; }
+  .rise-3 { animation-delay: 180ms; }
+  .rise-4 { animation-delay: 240ms; }
+  .rise-5 { animation-delay: 300ms; }
+
+  .grow {
+    transform-origin: left;
+    animation: grow 900ms 250ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
 }

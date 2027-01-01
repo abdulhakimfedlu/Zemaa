@@ -49,36 +49,6 @@ export type Subscription = {
 
 export type SubscriptionStatus = 'Free trial' | 'Active' | 'Payment due' | 'Overdue'
 
-export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Cancelled'
-
-/** One payment to Zema Learn, as the server tells it. */
-export type Payment = {
-  reference: string
-  planName: string
-  plan: string
-  /** In birr. */
-  amount: number
-  status: PaymentStatus
-  createdAt: string
-  paidAt?: string
-  nextPaymentOn?: string
-  /** Chapa's page, only while the payment is pending. */
-  checkoutUrl?: string
-  problem?: string
-  /** The server is still asking Chapa every few seconds. */
-  checking: boolean
-}
-
-export type Billing = {
-  school: Subscription & { name: string; students: number }
-  /** Newest first. */
-  payments: Payment[]
-  /** False when the server has no Chapa test key. */
-  ready: boolean
-  /** True when the server stopped answering and this is what was seen last. */
-  offline?: boolean
-}
-
 export type Database = {
   school: SchoolInfo
   year: SchoolYear | null
@@ -118,5 +88,7 @@ export type DashboardData = {
   todos: Todo[]
   totals: { students: number; teachers: number; parents: number; classes: number }
   announcements: Announcement[]
+  classes: { id: string; name: string; teacher?: string; students: number }[]
+  adminName: string
   subscription: SubscriptionData
 }

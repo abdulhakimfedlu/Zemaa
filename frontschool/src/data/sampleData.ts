@@ -26,27 +26,31 @@ const firstNames = ['Abel', 'Bethel', 'Caleb', 'Dagim', 'Eden', 'Fikir', 'Gelila
 const familyNames = ['Tesfaye', 'Assefa', 'Negash', 'Desta', 'Mulugeta', 'Yilma', 'Wolde', 'Ayele', 'Gebre', 'Lemma', 'Shiferaw', 'Kassa', 'Fantahun', 'Abera', 'Demissie', 'Getachew', 'Teklu', 'Belay', 'Hailu', 'Sisay']
 
 /*
- * 40 students. All but the last 2 are in a class. A bigger number can be asked for,
- * to see how the plan limit behaves.
+ * 40 students. All but the last 2 are in a class. Sara and Bethel Tesfaye are sisters.
+ * A bigger number can be asked for, to see how the plan limit behaves.
+ * frontteacher keeps its own copy of these names, so change both together.
  */
+const studentName = (i: number) => (i === 0 ? 'Sara Tesfaye' : i === 1 ? 'Bethel Tesfaye' : `${firstNames[i % 20]} ${familyNames[(i * 7 + Math.floor(i / 20)) % 20]}`)
+
 const makeStudents = (total: number): Student[] =>
   Array.from({ length: total }, (_, i) => ({
     id: `student-${i + 1}`,
     studentNumber: `HS-${String(i + 1).padStart(4, '0')}`,
-    name: `${firstNames[i % 20]} ${familyNames[(i * 7 + Math.floor(i / 20)) % 20]}`,
+    name: studentName(i),
     classId: i < total - 2 ? classes[i % 6].id : undefined,
   }))
 
-/*
- * Students 36 to 40 have no parent. The first parent has two children.
- * The other 33 parents have one child each, so there are 34 parents.
- */
-const parents: Parent[] = Array.from({ length: 34 }, (_, i) => ({
-  id: `parent-${i + 1}`,
-  name: `${i % 2 ? 'Ato' : 'W/ro'} ${familyNames[(i * 3) % 20]} ${firstNames[(i + 5) % 20]}`,
-  phone: `+251 900 100 ${String(i + 1).padStart(3, '0')}`,
-  studentIds: i === 0 ? ['student-1', 'student-2'] : [`student-${i + 2}`],
-}))
+/* Students 36 to 40 have no parent. Hana has two children. Sara has two parents. 35 parents in all. */
+const parents: Parent[] = [
+  { id: 'parent-1', name: 'Hana Tesfaye', phone: '+251 900 100 001', studentIds: ['student-1', 'student-2'] },
+  ...Array.from({ length: 33 }, (_, i) => ({
+    id: `parent-${i + 2}`,
+    name: `${familyNames[((i + 1) * 3) % 20]} ${firstNames[(i + 6) % 20]}`,
+    phone: `+251 900 100 ${String(i + 2).padStart(3, '0')}`,
+    studentIds: [`student-${i + 3}`],
+  })),
+  { id: 'parent-35', name: 'Tesfaye Wolde', phone: '+251 900 100 035', studentIds: ['student-1'] },
+]
 
 /** Hope School with `total` students, and `trialDays` left of its free trial. */
 export const sampleData = (total = 40, trialDays = 23): Database => ({
@@ -77,7 +81,7 @@ export const sampleData = (total = 40, trialDays = 23): Database => ({
 
 /** A school on its first day, to show the first login and the empty states. */
 export const newSchoolData = (): Database => ({
-  school: { name: 'Hope School', adminName: 'Meron Tadele', adminEmail: 'admin@hope.example' },
+  school: { name: 'First Day School', adminName: 'Kidist Lema', adminEmail: 'admin@firstday.example' },
   year: null,
   classes: [],
   teachers: [],

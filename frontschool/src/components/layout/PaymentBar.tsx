@@ -23,7 +23,7 @@ export function PaymentBar({ subscription }: { subscription?: SubscriptionData }
           {ending ? `Your free trial ends ${left}, on ${formatDate(trialEndsOn)}.` : `Your payment was due ${formatDate(dueOn)}.`}
         </p>
         <Link to="/payments" className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-5 font-medium hover:bg-tint-strong">
-          {ending ? 'Choose a plan' : 'Pay now'}
+          {ending ? 'Choose a plan' : 'See payments'}
         </Link>
       </div>
     </div>

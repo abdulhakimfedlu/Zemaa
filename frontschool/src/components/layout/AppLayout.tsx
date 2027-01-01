@@ -22,16 +22,16 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
   }, [path])
 
   return (
-    <div className="lg:pl-[272px] print:pl-0">
+    <div className="lg:pl-[272px]">
       <button
         type="button"
         onClick={() => main.current?.focus()}
-        className="fixed left-4 top-0 z-50 -translate-y-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent focus:translate-y-4 print:hidden"
+        className="fixed left-4 top-0 z-50 -translate-y-full rounded-full bg-accent px-5 py-3 font-medium text-on-accent focus:translate-y-4"
       >
         Skip to content
       </button>
 
-      <aside className="fixed inset-y-0 left-0 hidden w-[272px] flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex print:!hidden">
+      <aside className="fixed inset-y-0 left-0 hidden w-[272px] flex-col overflow-y-auto border-r border-line bg-panel p-4 lg:flex">
         <Link to="/" aria-label="Dashboard" className="mb-5 flex min-h-11 items-center px-3">
           <Logo />
         </Link>
@@ -39,7 +39,7 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
         <SideMenu path={path} />
       </aside>
 
-      <div className="sticky top-0 z-30 bg-panel print:hidden">
+      <div className="sticky top-0 z-30 bg-panel">
         <header className="flex items-center gap-2 border-b border-line px-4 py-3 sm:gap-3 sm:px-8">
           <Link to="/" aria-label="Dashboard" className="flex min-h-11 min-w-0 items-center lg:hidden">
             {/* On a phone the school's name takes the logo's place beside the mark. */}
@@ -67,7 +67,10 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
       {menuOpen && <MenuDrawer path={path} school={school} onClose={() => setMenuOpen(false)} />}
 
       <main ref={main} tabIndex={-1} className="mx-auto max-w-[1240px] px-4 py-7 outline-none sm:px-8 sm:py-10">
-        {children}
+        {/* A new key for each page, so it eases in. */}
+        <div key={path} className="rise">
+          {children}
+        </div>
       </main>
     </div>
   )
