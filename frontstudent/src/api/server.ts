@@ -53,7 +53,7 @@ async function connect() {
     const found = await Promise.all(otherUrls.map(async (other) => ((await isTeacherApp(other).catch(() => false)) ? other : '')))
     url = found.find(Boolean) ?? ''
   }
-  if (!url) throw offline()
+  if (!url) throw new ApiError('The sample data comes from frontteacher. Start it too, then try again.', { code: 'offline' })
   return { frame: await openFrame(url), origin: new URL(url).origin }
 }
 

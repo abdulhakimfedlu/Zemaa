@@ -7,6 +7,7 @@ import { Icon } from '../components/ui/Icon'
 import { Notice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
+import { showLogin } from '../data/link'
 import { newPassword, required, samePassword } from '../lib/rules'
 import { changeTheme, currentTheme, type Theme } from '../lib/theme'
 import { useForm } from '../lib/useForm'
@@ -16,7 +17,7 @@ export function AccountPage({ me }: { me: Me }) {
   return (
     <>
       <PageHeader title="My account" />
-      <div className="space-y-4">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel title="About you" className="rise">
           <dl className="divide-y divide-line">
             {[
@@ -35,11 +36,15 @@ export function AccountPage({ me }: { me: Me }) {
           <p className="border-t border-line pt-4 leading-7 text-soft">If this is wrong, tell your school.</p>
         </Panel>
         <ThemePanel />
-        <PasswordPanel />
-        <Button onClick={() => logOut()} className="w-full sm:w-auto">
-          <Icon name="logout" />
-          Log out
-        </Button>
+        {showLogin && (
+          <>
+            <PasswordPanel />
+            <Button onClick={() => logOut()} className="w-full sm:w-auto lg:justify-self-start">
+              <Icon name="logout" />
+              Log out
+            </Button>
+          </>
+        )}
       </div>
     </>
   )

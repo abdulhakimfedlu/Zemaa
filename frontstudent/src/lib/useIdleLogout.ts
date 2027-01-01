@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { logOut, touch } from '../api/studentApi'
+import { showLogin } from '../data/link'
 
 const maxIdle = 30 * 60 * 1000
 const minute = 60 * 1000
@@ -7,6 +8,7 @@ const minute = 60 * 1000
 /** Logs out after 30 minutes without use. The server counts the same time by itself. */
 export function useIdleLogout() {
   useEffect(() => {
+    if (!showLogin) return
     let usedAt = Date.now()
     let toldAt = 0
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 const paths = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
+  down: <path d="M6 9l6 6 6-6" />,
   bell: <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5H4.5L6 16.5ZM10 20.5c.5.6 1.2 1 2 1s1.5-.4 2-1" />,
   sun: (
     <>

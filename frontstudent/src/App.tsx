@@ -1,31 +1,45 @@
-import type { ReactNode } from 'react'
 import { getMe } from './api/studentApi'
 import { AppLayout } from './components/layout/AppLayout'
 import { Loaded } from './components/ui/States'
+import { showLogin } from './data/link'
 import { usePath } from './lib/router'
 import { useSession } from './lib/session'
 import { useData } from './lib/useData'
 import { useIdleLogout } from './lib/useIdleLogout'
 import { AccountPage } from './pages/AccountPage'
+import { AttendancePage } from './pages/AttendancePage'
 import { FirstPasswordPage } from './pages/FirstPasswordPage'
+import { GradesPage } from './pages/GradesPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
-import { NextPartPage } from './pages/NextPartPage'
+import { MessagePage } from './pages/MessagePage'
+import { MessagesPage } from './pages/MessagesPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { OpeningPage } from './pages/OpeningPage'
 import { PausedPage } from './pages/PausedPage'
+import { SubjectPage } from './pages/SubjectPage'
 import type { Me } from './types'
 
-const pages: Record<string, (me: Me) => ReactNode> = {
-  '/': (me) => <HomePage me={me} />,
-  '/grades': () => <NextPartPage key="grades" title="My grades" part="B" />,
-  '/attendance': () => <NextPartPage key="attendance" title="Attendance" part="C" />,
-  '/messages': () => <NextPartPage key="messages" title="Messages" part="C" />,
-  '/account': (me) => <AccountPage me={me} />,
+/** `id` and `more` are the next parts of the address, such as /grades/term-1/mathematics-9a. */
+function pageAt(path: string, me: Me) {
+  const [page, id = '', more, ...rest] = path.slice(1).split('/')
+  if (rest.length > 0) return <NotFoundPage />
+  if (page === '' && !id) return <HomePage me={me} />
+  if (page === 'account' && !id) return <AccountPage me={me} />
+  if (page === 'grades') return more ? <SubjectPage address={`${id}/${more}`} /> : <GradesPage term={id} />
+  if (more !== undefined) return <NotFoundPage />
+  if (page === 'attendance') return <AttendancePage term={id} />
+  if (page === 'messages') {
+    if (id === '') return <MessagesPage tab="all" />
+    return id === 'teachers' || id === 'school' ? <MessagesPage tab={id} /> : <MessagePage key={id} id={id} />
+  }
+  return <NotFoundPage />
 }
 
 export default function App() {
   const { token, note } = useSession()
-  return token ? <LoggedIn key={token} /> : <LoginPage note={note} />
+  if (token) return <LoggedIn key={token} />
+  return showLogin ? <LoginPage note={note} /> : <OpeningPage />
 }
 
 /** The server decides what opens. This only chooses the screen. */
@@ -45,7 +59,7 @@ function LoggedIn() {
   }
   return (
     <AppLayout me={result.data} path={path}>
-      {pages[path]?.(result.data) ?? <NotFoundPage />}
+      {pageAt(path, result.data)}
     </AppLayout>
   )
 }

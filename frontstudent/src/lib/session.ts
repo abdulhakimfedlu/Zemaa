@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react'
+import { showLogin } from '../data/link'
 import { forgetLoaded } from './loaded'
 
 /*
  * The token comes from the log in. It says who the student is, and the server checks it on
  * every question. It is kept only in this tab, because phones and computers are often shared.
  */
-const key = 'zema-student-token'
+const key = showLogin ? 'zema-student-token' : 'zema-student-open'
 const listeners = new Set<() => void>()
 
 /** `note` tells the student why the log in page is open. */
@@ -49,5 +50,5 @@ export const startLogin = (token: string) => change({ token, note: '' })
 export function endLogin(note = '') {
   change({ token: null, note })
   // The next log in starts at Home.
-  window.location.hash = '/'
+  if (showLogin) window.location.hash = '/'
 }

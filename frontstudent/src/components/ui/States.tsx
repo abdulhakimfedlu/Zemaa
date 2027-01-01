@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { DataResult } from '../../lib/useData'
-import { Button } from './Button'
+import { Button, ButtonLink } from './Button'
 import { Notice } from './Notice'
 
 export function LoadingState() {
@@ -37,6 +37,7 @@ export function EmptyState({ title, text, action }: { title: string; text: strin
 /** Shows the loading or error state until the data has arrived. Without internet, the last data stays. */
 export function Loaded<T>({ result, children }: { result: DataResult<T>; children: (data: T) => ReactNode }) {
   if (result.loading) return <LoadingState />
+  if (result.code === 'not-found') return <EmptyState title="There is nothing here" text="The address may be wrong." action={<ButtonLink to="/">Go to Home</ButtonLink>} />
   if (result.data === undefined) return <ErrorState message={result.error ?? ''} onRetry={result.retry} />
   return (
     <>

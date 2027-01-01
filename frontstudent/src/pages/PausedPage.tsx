@@ -1,6 +1,7 @@
 import { logOut } from '../api/studentApi'
 import { PlainFrame } from '../components/layout/PlainFrame'
 import { Button } from '../components/ui/Button'
+import { showLogin } from '../data/link'
 
 /** Never says why. That is between the school and Zema Learn. */
 export function PausedPage({ onRetry }: { onRetry: () => void }) {
@@ -10,9 +11,11 @@ export function PausedPage({ onRetry }: { onRetry: () => void }) {
         <Button look="main" onClick={onRetry} className="w-full">
           Try again
         </Button>
-        <Button onClick={() => logOut()} className="w-full">
-          Log out
-        </Button>
+        {showLogin && (
+          <Button onClick={() => logOut()} className="w-full">
+            Log out
+          </Button>
+        )}
       </div>
     </PlainFrame>
   )
