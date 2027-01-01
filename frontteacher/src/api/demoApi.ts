@@ -18,6 +18,7 @@ export type DemoData = {
   paused: boolean
   waiting: number
   closed: { id: string; label: string }[]
+  classes: { id: string; name: string }[]
   /** What the student types in frontstudent. */
   students: { id: string; label: string; username: string; password: string; parents: { id: string; label: string }[] }[]
 }
@@ -33,6 +34,7 @@ export const getDemo = () =>
       offline: db.pretendOffline,
       paused: !!db.school.paused,
       waiting: db.notices.filter((notice) => notice.state === 'Waiting').length,
+      classes: db.classes.map(({ id, name }) => ({ id, name })),
       closed: rooms.flatMap((room) =>
         db.terms.filter((term) => bookOf(db, room.id, term.id).closedAt).map((term) => ({ id: `${room.id}|${term.id}`, label: `${room.subject}, ${room.classRoom.name}, ${term.name}` })),
       ),
@@ -133,6 +135,14 @@ export const openAsStudent = (messageId: string, studentId: string) =>
 export const setPlan = (plan: SchoolPlan) => changeNow((db) => void (db.school.plan = plan))
 
 export const setPretendOffline = (off: boolean) => changeNow((db) => void (db.pretendOffline = off))
+
+/** As the school's admin would. `audience` is "Everyone", "All students", "All parents", "All teachers" or a class. */
+export const sendAnnouncement = (title: string, audience: string) =>
+  changeNow((db) => {
+    const room = db.classes.find((item) => item.id === audience)
+    const chosen = room ? { audience: 'Chosen classes', classIds: [room.id], to: ['Students' as const, 'Parents' as const] } : { audience }
+    db.announcements.push({ id: newId(), title: title.trim(), sentAt: new Date().toISOString(), ...chosen })
+  })
 
 export const setPaused = (paused: boolean) => changeNow((db) => void (db.school.paused = paused))
 

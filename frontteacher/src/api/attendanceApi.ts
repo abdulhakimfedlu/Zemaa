@@ -1,15 +1,15 @@
-import { failingParentId } from '../data/demo'
+import { failingParentId, undoSeconds } from '../data/demo'
 import { firstName, formatDay, today } from '../lib/format'
-import type { AttendanceData, AttendanceStatus, Database, Notice } from '../types'
+import type { AttendanceData, AttendanceStatus, Database, Notice, Undo } from '../types'
 import { me, ownRoom, parentsOf, studentsOf } from './access'
 import { ApiError } from './errors'
 import { change, changeNow, newId, peek, read } from './store'
 
 /*
- * BACKEND MUST DO: send the SMS and in-app notices itself 10 minutes after saving, also
+ * BACKEND MUST DO: send the SMS and in-app notices itself when the undo time is over, also
  * when every phone is closed. Here they are only simulated, while this app is open.
  */
-const waitMs = 10 * 60 * 1000
+const waitMs = undoSeconds * 1000
 
 const sameDay = (classId: string, date: string) => (item: { classId: string; date: string }) => item.classId === classId && item.date === date
 
@@ -25,12 +25,14 @@ export const getAttendance = (path: string) =>
       const waiting = notices.filter((notice) => notice.state === 'Waiting')
       const nameOf = (id: string) => db.students.find((student) => student.id === id)?.name ?? ''
       const isToday = date === today()
+      const undo = db.undo[classRoom.id]
       return {
         date,
         taken: records.size > 0,
         canEdit: homeroom,
         homeroomTeacher: db.teachers.find((teacher) => teacher.id === classRoom.homeroomTeacherId)?.name,
         rows: students.map(({ id, name, studentNumber }) => ({ id, name, studentNumber, status: records.get(id) ?? 'Present' })),
+        undoUntil: homeroom && undo?.date === date && undo.until > Date.now() ? undo.until : undefined,
         waiting: waiting.length > 0 ? { parents: new Set(waiting.map((notice) => notice.parentId)).size, at: waiting[0].sendAt } : undefined,
         notified: notices
           .filter((notice) => notice.state !== 'Waiting')
@@ -81,11 +83,10 @@ export const saveAttendance = (roomId: string, date: string, statuses: Record<st
     // A change to a day before sends nothing.
     if (date !== today()) return
     for (const { id } of students) planNotices(db, classRoom.id, id, date, statuses[id] ?? 'Present')
-    if (db.notices.some((notice) => isSame(notice) && notice.state === 'Waiting')) {
-      db.undo[classRoom.id] = { date, until: Date.now() + waitMs, records: before, waiting }
-    } else {
-      delete db.undo[classRoom.id]
-    }
+    // Saved again within the undo time: students still see what was there before the first save.
+    const earlier = db.undo[classRoom.id]
+    const isOpen = earlier?.date === date && earlier.until > Date.now()
+    db.undo[classRoom.id] = { date, until: Date.now() + waitMs, records: before, waiting, seen: isOpen ? earlier.seen : before }
   })
 
 /** Puts back what was saved before, and answers with it. */
@@ -108,14 +109,15 @@ export const sendAgain = (noticeId: string) =>
     Object.assign(notice, { state: 'Sent', sentAt: new Date().toISOString() })
   })
 
-/** SIMULATED. Sends what is due, or everything when `all` is true. */
+/** SIMULATED. Sends what is due and ends the undo time, or does both now when `all` is true. */
 export function sendDue(all = false) {
   const isDue = (notice: Notice) => notice.state === 'Waiting' && (all || notice.sendAt <= Date.now())
-  if (!peek((db) => db.notices.some(isDue))) return
+  const isOver = (undo: Undo) => all || undo.until <= Date.now()
+  if (!peek((db) => db.notices.some(isDue) || Object.values(db.undo).some(isOver))) return
   changeNow((db) => {
     for (const notice of db.notices.filter(isDue)) {
       Object.assign(notice, { state: notice.sms && notice.parentId === failingParentId ? 'Failed' : 'Sent', sentAt: new Date().toISOString() })
-      delete db.undo[notice.classId]
     }
+    db.undo = Object.fromEntries(Object.entries(db.undo).filter(([, undo]) => !isOver(undo)))
   })
 }

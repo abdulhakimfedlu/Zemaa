@@ -5,6 +5,7 @@
  * it takes the student from the log in and answers only what that student may see.
  * It is not real protection, because someone can read everything a browser keeps.
  */
+import { sendDue } from '../api/attendanceApi'
 import { ApiError } from '../api/errors'
 import { subscribeToChanges } from '../lib/changes'
 import { answer, StudentError } from './server'
@@ -31,6 +32,9 @@ window.addEventListener('message', async (event: MessageEvent<Question>) => {
     else reply({ error: 'Something went wrong. Please try again.' })
   }
 })
+
+// The undo time also ends when no teacher has the app open.
+window.setInterval(() => sendDue(), 2000)
 
 // These carry no data, only "ask again" and "ready".
 subscribeToChanges(() => window.parent.postMessage({ changed: true }, '*'))

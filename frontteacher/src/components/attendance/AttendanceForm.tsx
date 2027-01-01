@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { saveAttendance, undoAttendance } from '../../api/attendanceApi'
+import { undoSeconds } from '../../data/demo'
 import { getDraft, setDraft } from '../../lib/drafts'
 import { count, today } from '../../lib/format'
 import { useAction } from '../../lib/useAction'
@@ -66,7 +67,8 @@ export function AttendanceForm({ room, data }: { room: string; data: AttendanceD
     }
   }
 
-  const minutes = data.waiting ? Math.min(10, Math.max(1, Math.ceil((data.waiting.at - now) / 60_000))) : 0
+  const seconds = data.undoUntil ? Math.min(undoSeconds, Math.max(1, Math.ceil((data.undoUntil - now) / 1000))) : 0
+  const time = seconds > 60 ? count(Math.ceil(seconds / 60), 'minute') : count(seconds, 'second')
 
   return (
     <div className="space-y-5">
@@ -98,10 +100,10 @@ export function AttendanceForm({ room, data }: { room: string; data: AttendanceD
 
       <div role="status" className="space-y-3 empty:hidden">
         {saved && <Notice>{saved}</Notice>}
-        {data.waiting && (
+        {data.undoUntil && (
           <Notice tone="pending">
             <span className="flex flex-wrap items-center justify-between gap-3">
-              {count(data.waiting.parents, 'parent')} will be notified in {count(minutes, 'minute')}
+              {data.waiting ? `${count(data.waiting.parents, 'parent')} will be notified in ${time}` : `You can undo this for ${time}`}
               <Button onClick={undo} disabled={busy}>
                 Undo
               </Button>

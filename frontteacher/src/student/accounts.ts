@@ -37,7 +37,8 @@ const key = 'zema-student-sessions'
 /** Without use, a log in ends after this time. */
 const maxIdle = 30 * 60 * 1000
 
-type Sessions = Record<string, { studentId: string; usedAt: number }>
+/** `open` is a sample student who came in without a password. */
+type Sessions = Record<string, { studentId: string; usedAt: number; open?: boolean }>
 
 function load(): Sessions {
   try {
@@ -50,13 +51,15 @@ function load(): Sessions {
 
 const save = (sessions: Sessions) => localStorage.setItem(key, JSON.stringify(sessions))
 
-export function startSession(studentId: string) {
+export function startSession(studentId: string, open = false) {
   const token = toHex(crypto.getRandomValues(new Uint8Array(32)))
-  save({ ...load(), [token]: { studentId, usedAt: Date.now() } })
+  save({ ...load(), [token]: { studentId, usedAt: Date.now(), open } })
   return token
 }
 
 export const studentOf = (token: string): string | undefined => load()[token]?.studentId
+
+export const isOpenSession = (token: string) => !!load()[token]?.open
 
 /** Called only when the student touches the page, not when it reloads by itself. */
 export function keepSession(token: string) {

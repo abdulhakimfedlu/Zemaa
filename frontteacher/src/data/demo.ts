@@ -9,5 +9,11 @@ export const sampleTeacher = { id: 'teacher-1', phone: '0900300001' }
 /** The temporary password on every sample student's login card. */
 export const cardPassword = 'card-1234'
 
+/** frontstudent has no log in page for now, so a sample student may open without a password. */
+export const studentsWithoutLogin: boolean = true
+
+/** How long attendance can be undone. To try it quickly, start with VITE_UNDO_SECONDS=10. */
+export const undoSeconds = Number(import.meta.env.VITE_UNDO_SECONDS ?? 600)
+
 /** SMS to this parent fails the first time, to show "Try again". */
 export const failingParentId = 'parent-35'

@@ -144,6 +144,7 @@ export function sampleData(now = new Date()): Database {
     ],
     teachers, classes, teaching, students, parents,
     announcements: [
+      { id: 'note-4', title: 'The library is open until 5 on Tuesdays', text: 'Bring your student card. You can borrow two books.', audience: 'All students', sentAt: at(1, '08:30') },
       { id: 'note-2', title: 'Staff meeting moved to Friday', audience: 'All teachers', sentAt: at(5) },
       { id: 'note-3', title: 'School is closed for the holiday', audience: 'Everyone', sentAt: at(11) },
     ],
@@ -161,6 +162,7 @@ export function sampleData(now = new Date()): Database {
     read: {},
     studentAccounts: {},
     studentRead: {},
+    studentDone: {},
     leftStudents: ['student-40'],
     pretendOffline: false,
   }

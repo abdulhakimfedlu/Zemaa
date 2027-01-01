@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { sendDue } from '../api/attendanceApi'
-import { getDemo, newLoginCard, reopenTerm, setPaused, setPlan, setPretendOffline, startAgain, type DemoData } from '../api/demoApi'
+import { getDemo, newLoginCard, reopenTerm, sendAnnouncement, setPaused, setPlan, setPretendOffline, startAgain, type DemoData } from '../api/demoApi'
 import { FamilyView } from '../components/preview/FamilyView'
 import { Button } from '../components/ui/Button'
 import { Confirm } from '../components/ui/Confirm'
@@ -9,6 +9,7 @@ import { Notice } from '../components/ui/Notice'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { EmptyState, Loaded } from '../components/ui/States'
+import { field } from '../components/ui/styles'
 import { navigate } from '../lib/router'
 import { setTeacher } from '../lib/session'
 import { useData } from '../lib/useData'
@@ -105,6 +106,7 @@ function Controls({ data }: { data: DemoData }) {
             Send them now
           </Button>
         </div>
+        <Announce classes={data.classes} />
         {data.closed.map(({ id, label }) => (
           <div key={id} className="border-t border-line pt-5">
             <p className="mb-3 leading-6 text-soft">Closed: {label}</p>
@@ -125,5 +127,32 @@ function Controls({ data }: { data: DemoData }) {
         </Confirm>
       )}
     </Panel>
+  )
+}
+
+function Announce({ classes }: { classes: DemoData['classes'] }) {
+  const [title, setTitle] = useState('')
+  const [audience, setAudience] = useState('All students')
+
+  function send(event: FormEvent) {
+    event.preventDefault()
+    if (!title.trim()) return
+    sendAnnouncement(title, audience)
+    setTitle('')
+  }
+
+  return (
+    <form onSubmit={send} className="space-y-4 border-t border-line pt-5">
+      <div>
+        <label htmlFor="announcement" className="mb-2 block font-medium">
+          Announcement from the school
+        </label>
+        <input id="announcement" maxLength={120} autoComplete="off" value={title} onChange={(event) => setTitle(event.target.value)} className={field()} />
+      </div>
+      <Select id="audience" label="For" value={audience} options={[...['Everyone', 'All students', 'All parents', 'All teachers'].map((name) => ({ value: name, label: name })), ...classes.map(({ id, name }) => ({ value: id, label: name }))]} onChange={setAudience} />
+      <Button type="submit" disabled={!title.trim()} className="w-full">
+        Send announcement
+      </Button>
+    </form>
   )
 }

@@ -41,7 +41,7 @@ export type Notice = {
   sentAt?: string
 }
 
-export type Undo = { date: string; until: number; records: AttendanceRecord[]; waiting: Notice[] }
+export type Undo = { date: string; until: number; records: AttendanceRecord[]; waiting: Notice[]; /** What students see until the time is over. */ seen: AttendanceRecord[] }
 
 /** One part of a grading plan. All parts of a plan make 100 points. */
 export type Part = { id: string; name: string; points: number }
@@ -120,6 +120,8 @@ export type Database = {
   studentAccounts: Record<string, StudentAccount>
   /** Notification ids each student has read. */
   studentRead: Record<string, string[]>
+  /** Messages with a date that each student ticked as done. Nobody else sees this. */
+  studentDone: Record<string, string[]>
   /** Students who left or graduated. They keep their old grades and get nothing new. */
   leftStudents: string[]
   /** DEMO ONLY: acts as if the internet is off. */
@@ -165,6 +167,8 @@ export type AttendanceData = {
   canEdit: boolean
   homeroomTeacher?: string
   rows: { id: string; name: string; studentNumber: string; status: AttendanceStatus }[]
+  /** Until then the last save can be undone, and students do not see it. */
+  undoUntil?: number
   /** Parents who will be told, and when. */
   waiting?: { parents: number; at: number }
   notified: { id: string; parent: string; student: string; kind: Notice['kind']; sms: boolean; state: Notice['state'] }[]
