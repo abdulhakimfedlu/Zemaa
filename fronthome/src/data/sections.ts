@@ -101,7 +101,7 @@ export const pricing: { label: string; title: string; description: string; note:
   questions: [
     ['Do I pay now?', `No. The first ${trial.months} months are free.`],
     ['Are we charged automatically?', 'No. We remind you, and you choose when to pay.'],
-    [`What happens after ${trial.months} months?`, 'You choose a plan and pay with Chapa or bank transfer.'],
+    [`What happens after ${trial.months} months?`, 'You choose a plan and pay by bank transfer.'],
     ['Can we change plan?', 'Yes, from the next payment.'],
     ['Will we lose our data if we do not continue?', 'No, we do not delete it straight away. You can ask for a copy.'],
   ],

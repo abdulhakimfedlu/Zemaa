@@ -126,7 +126,7 @@ export function RegisterSchoolPage() {
 
   const report = () =>
     run(async () => {
-      await sendDispute(answers)
+      await sendDispute()
       clearDraft()
       moved.current = true
       setDone({})

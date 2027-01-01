@@ -1,17 +1,17 @@
 import { findPlan } from '../data/plans'
 import { fileProblem } from '../lib/checks'
 import { RequestError } from './requestError'
-import { server } from './server'
+import { findStatus, saveReply, saveRequest } from './requestStore'
 
 export { RequestError }
 
 /*
  * Registering and checking a request.
  *
- * Requests are saved by the demo server (see demo-server), which also creates the code.
- * The email and phone codes and the limits below are still only simulated in this browser.
+ * There is no backend yet. Requests are kept in this browser (see requestStore.ts), and the
+ * email and phone codes and the limits below are only simulated.
  *
- * BACKEND MUST DO: send and check those codes, repeat the limits, check the license number,
+ * BACKEND MUST DO: save requests and create their codes, send and check the email and phone codes, repeat the limits, check the license number,
  * phone, file type and size, the plan's student limit and the bot field, and send the emails
  * in data/emails.ts.
  *
@@ -148,7 +148,7 @@ export async function confirmCode(kind: Contact, value: string, typed: string): 
 /* ---------- Sending a request ---------- */
 
 /**
- * Returns the request's code. The server creates it, and the same `submissionId` always
+ * Returns the request's code. The same `submissionId` always
  * gets the same code, so sending twice cannot make two.
  */
 export async function sendRequest(answers: Answers, file: File, botField: string, submissionId: string): Promise<{ code: string; sentAt: string }> {
@@ -163,22 +163,29 @@ export async function sendRequest(answers: Answers, file: File, botField: string
   if (!plan || Number(answers.students) > plan.students) throw new RequestError('Choose a plan with room for your students.')
   const day = 24 * hour
   limit([[`send:${targetKey('email', answers.email)}`, 3], [`send:${targetKey('phone', answers.mobile)}`, 3], ['send:device', 5]], day, 'requests')
-  // Only the file's name is sent. The real backend uploads the file itself.
-  return server('/requests', { ...answers, licenseFile: file.name, submissionId })
+  // Only the file's name is kept. The real backend uploads the file itself.
+  return saveRequest(answers, file.name, submissionId)
 }
 
 /** "I am from this school and did not send it." */
-export async function sendDispute(answers: Answers): Promise<void> {
+export async function sendDispute(): Promise<void> {
+  await pause()
   limit([['dispute:device', 3]], 24 * hour, 'reports')
-  await server('/disputes', { licenseNumber: answers.licenseNumber, email: answers.email, mobile: answers.mobile })
+  // BACKEND: add this to the first request, without changing it.
 }
 
 /* ---------- Checking a status ---------- */
 
-/** The server counts wrong codes and makes the visitor wait after five. */
-export const checkStatus = (code: string): Promise<PublicStatus> => server('/status', { code })
+/** Five wrong codes make the visitor wait. */
+export async function checkStatus(code: string): Promise<PublicStatus> {
+  await pause()
+  return findStatus(code)
+}
 
-export const sendReply = (code: string, reply: string): Promise<PublicStatus> => server('/status/reply', { code, reply })
+export async function sendReply(code: string, reply: string): Promise<PublicStatus> {
+  await pause()
+  return saveReply(code, reply)
+}
 
 /** SIMULATED: no email is sent. BACKEND: email the code only to the address on the request, and answer the same either way. */
 export const sendLostCode = async (email: string): Promise<void> => {

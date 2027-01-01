@@ -76,4 +76,10 @@ export default defineConfig([
 
 ## Registration requests
 
-Start the demo server first (see `../demo-server`). Its address is `VITE_SERVER_URL`, by default `http://localhost:4400`.
+The site runs on its own. Requests are kept in the visitor's browser and stay "Received".
+To see the other statuses, try these sample codes under "Check status":
+
+- `ZL-CHEC-2222` Checking
+- `ZL-QUES-2222` Question for you
+- `ZL-APPR-2222` Approved
+- `ZL-DECN-2222` Declined
