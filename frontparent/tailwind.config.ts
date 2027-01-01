@@ -1,8 +1,9 @@
-// The values are in src/index.css, once for black and once for white.
-const color = (name) => `rgb(var(--${name}) / <alpha-value>)`
-const faded = (name, alpha) => `rgb(var(--${name}) / ${alpha})`
+import type { Config } from 'tailwindcss'
 
-/** @type {import('tailwindcss').Config} */
+// The values are in src/index.css, once for black and once for white.
+const color = (name: string) => `rgb(var(--${name}) / <alpha-value>)`
+const faded = (name: string, alpha: number | string) => `rgb(var(--${name}) / ${alpha})`
+
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
@@ -33,4 +34,4 @@ export default {
     },
   },
   plugins: [],
-}
+} satisfies Config
