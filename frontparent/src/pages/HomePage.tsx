@@ -1,14 +1,17 @@
-import { getHome, getToday } from '../api/parentApi'
+import { getAlerts, getHome, getToday } from '../api/parentApi'
+import { AlertCard } from '../components/home/AlertCard'
 import { NewList } from '../components/home/NewList'
 import { TodayCard } from '../components/home/TodayCard'
 import { PageHeader } from '../components/ui/PageHeader'
 import { EmptyState, Loaded } from '../components/ui/States'
-import { firstName, formatDate, formatDue } from '../lib/format'
+import { firstName, formatDate, formatDue, isToday } from '../lib/format'
 import { useData } from '../lib/useData'
 import type { Child, HomeData, Me, Message } from '../types'
 
 export function HomePage({ me, child }: { me: Me; child: Child }) {
   const today = useData(getToday)
+  const alerts = useData(getAlerts).data ?? []
+  const earlier = alerts.filter((alert) => !isToday(alert.date))
 
   return (
     <>
@@ -20,15 +23,37 @@ export function HomePage({ me, child }: { me: Me; child: Child }) {
         <Loaded result={today}>
           {(days) => (
             <ul className={`rise grid gap-3 sm:gap-4 ${me.children.length > 1 ? 'lg:grid-cols-2' : ''}`}>
-              {me.children.map((item) => (
-                <li key={item.id}>
-                  <TodayCard child={item} status={days.find((day) => day.child === item.id)?.status ?? 'Not taken'} />
-                </li>
-              ))}
+              {me.children.map((item) => {
+                // The alert says the same and more, so it takes the place of the short line.
+                const alert = alerts.find((one) => one.child === item.id && isToday(one.date))
+                return (
+                  <li key={item.id}>
+                    {alert ? <AlertCard child={item} alert={alert} isToday /> : <TodayCard child={item} status={days.find((day) => day.child === item.id)?.status ?? 'Not taken'} />}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </Loaded>
       </section>
+
+      {earlier.length > 0 && (
+        <section aria-labelledby="earlier" className="mt-9">
+          <h2 id="earlier" className="mb-3 text-lg font-medium tracking-tight">
+            Earlier absences
+          </h2>
+          <ul className={`grid gap-3 sm:gap-4 ${earlier.length > 1 ? 'lg:grid-cols-2' : ''}`}>
+            {earlier.map((alert) => {
+              const item = me.children.find((one) => one.id === alert.child)
+              return item && (
+                <li key={`${alert.child}${alert.date}`}>
+                  <AlertCard child={item} alert={alert} isToday={false} />
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* The card above already says that the school is paused. */}
       {!child.paused && <NewFor child={child} />}

@@ -35,3 +35,13 @@ export function ButtonLink({ to, look = 'plain', children }: { to: string; look?
     </Link>
   )
 }
+
+/** Opens the phone app. On a computer the number can still be read. */
+export function CallButton({ phone }: { phone: string }) {
+  return (
+    <a href={`tel:${phone.replaceAll(' ', '')}`} className={`${base} ${looks.plain} flex-col gap-0 py-2`}>
+      Call the school
+      <span className="text-sm font-normal text-soft">{phone}</span>
+    </a>
+  )
+}

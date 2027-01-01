@@ -1,5 +1,5 @@
 import { sampleParent, startParent } from '../lib/currentParent'
-import type { HomeData, Me, Notification, SampleParent, Today } from '../types'
+import type { Absence, Alert, Attendance, HomeData, Me, Notification, SampleParent, Today } from '../types'
 import { ApiError } from './errors'
 import { server } from './server'
 
@@ -23,7 +23,23 @@ export const getMe = () => server<Me>('me')
 
 export const getToday = () => read<Today[]>('today')
 
+/** Absences of all children that this parent was told about. */
+export const getAlerts = () => read<Alert[]>('alerts', undefined, () => [])
+
 export const getHome = (child: string) => read<HomeData>('home', { child }, (data) => ({ ...data, marks: [], messages: [], news: [], due: [], chats: [] }))
+
+const childAnd = (name: string, address: string) => {
+  const [child, value] = address.split('|')
+  return { child, [name]: value }
+}
+
+/** `address` is the child and the term: "student-1|term-1". Without a term: "student-1|". */
+export const getAttendance = (address: string) => read<Attendance>('attendance', childAnd('term', address), (data) => ({ ...data, days: 0, records: [] }))
+
+/** `address` is the child and the day: "student-1|2027-01-15". */
+export const getAbsence = (address: string) => read<Absence>('absence', childAnd('date', address))
+
+export const sendReason = (reason: { child: string; date: string; reason: string; note: string }) => server('reason/send', reason)
 
 export const getNotifications = () => read<Notification[]>('notifications', undefined, () => [])
 
