@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { sync } from '../../api/ownerApi'
 import { Icon } from '../ui/Icon'
 import { Link } from '../ui/Link'
 import { Logo } from '../ui/Logo'
@@ -13,11 +12,6 @@ export function AppLayout({ path, children }: { path: string; children: ReactNod
 
   // Tabs of the same page share the first two parts of the address and keep their place.
   const page = path.split('/').slice(0, 3).join('/')
-  // New requests and replies from the home page appear without a refresh.
-  useEffect(() => {
-    const timer = window.setInterval(() => void sync(), 4000)
-    return () => window.clearInterval(timer)
-  }, [])
 
   useEffect(() => {
     window.scrollTo(0, 0)

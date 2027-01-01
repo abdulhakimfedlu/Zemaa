@@ -10,7 +10,6 @@ import type {
   FirstAdmin,
   JoinRequest,
   Notification,
-  OnlinePayment,
   Payment,
   Plan,
   Profile,
@@ -22,7 +21,6 @@ import type {
   SchoolSummary,
 } from '../types'
 import { ApiError } from './errors'
-import { server, type ServerRequest } from './server'
 
 /*
  * THE ONLY FILE TO REPLACE WHEN THE BACKEND IS READY.
@@ -31,8 +29,8 @@ import { server, type ServerRequest } from './server'
  * Keep each function's name, arguments and result, and swap its body for a request.
  * After a successful change, call notifyChange() so every open list reloads.
  *
- * Join requests sent from the home page live on demo-server (see api/server.ts). The rest
- * is sample data, and changes to it are kept in this browser tab only.
+ * Everything here is sample data, join requests included, and changes are kept in this
+ * browser tab only.
  *
  * To see the list states, add one of these before the # in the address:
  *   ?preview=loading   ?preview=empty   ?preview=error
@@ -63,66 +61,12 @@ function persist() {
   }
 }
 
-/* ---------- Requests from the server ---------- */
-
-const shared = (id: string) => id.startsWith('code-')
-const serverStatus = { Received: 'New', Checking: 'Checking', 'Question for you': 'Waiting for school', Approved: 'Approved', Declined: 'Declined' } as const
-
-let connected = true
-
-function fromServer(sent: ServerRequest, known?: JoinRequest): JoinRequest {
-  return {
-    checks: { license: false, phone: false, person: false },
-    notes: [],
-    ...known,
-    id: `code-${sent.code}`,
-    code: sent.code,
-    status: serverStatus[sent.status],
-    sentAt: sent.sentAt,
-    name: sent.schoolName,
-    city: sent.city,
-    phone: sent.schoolPhone,
-    email: sent.email,
-    studentCount: Number(sent.students) || 0,
-    personName: sent.fullName,
-    personPosition: sent.position,
-    personPhone: sent.mobile,
-    licenseNumber: sent.licenseNumber,
-    planId: db.plans.some((plan) => plan.id === sent.plan) ? sent.plan : db.plans[0].id,
-    // The demo server keeps only the file's name.
-    license: { fileName: sent.licenseFile, url: '' },
-    messages: sent.messages,
-    disputes: sent.disputes,
-    declineReason: sent.declineReason || undefined,
-  }
-}
-
-/** Brings in new requests and replies. Sample requests stay if the server is off. */
-export async function sync(): Promise<void> {
-  const before = JSON.stringify([connected, db.requests])
-  try {
-    const sent = await server<ServerRequest[]>('/owner/requests')
-    const known = new Map(db.requests.map((request) => [request.id, request]))
-    db.requests = [...db.requests.filter((request) => !shared(request.id)), ...sent.map((item) => fromServer(item, known.get(`code-${item.code}`)))]
-    connected = true
-  } catch {
-    connected = false
-  }
-  if (JSON.stringify([connected, db.requests]) !== before) {
-    persist()
-    notifyChange()
-  }
-}
-
-export const getConnected = () => read(() => connected)
-
 async function read<T>(work: () => T, whenEmpty?: T): Promise<T> {
   const state = previewState()
   if (state === 'loading') return new Promise<T>(() => {})
   await pause()
   if (state === 'error') throw new ApiError('The information could not be loaded. Check your connection and try again.')
   if (state === 'empty' && whenEmpty !== undefined) return whenEmpty
-  await sync()
   return structuredClone(work())
 }
 
@@ -389,15 +333,6 @@ export const deletePayment = (id: string): Promise<void> =>
     db.payments = db.payments.filter((payment) => payment.id !== id)
   })
 
-/** From the server. Kept apart from recorded payments, so test money is never counted. */
-export async function getOnlinePayments(): Promise<{ payments: OnlinePayment[]; recorded: number }> {
-  const sent = await server<Omit<OnlinePayment, 'id'>[]>('/owner/payments')
-  return {
-    payments: sent.map((payment) => ({ ...payment, id: payment.reference })),
-    recorded: db.payments.reduce((total, payment) => total + payment.amount, 0),
-  }
-}
-
 /* ---------- Join requests ---------- */
 
 export const getRequests = () =>
@@ -412,39 +347,25 @@ function findOpenRequest(id: string): JoinRequest {
   return request
 }
 
-/** Changes a request here and tells the server. If the server cannot be told, nothing changes. */
-async function changeShared(id: string, path: string | null, body: unknown, work: (request: JoinRequest) => void): Promise<JoinRequest> {
-  await pause()
-  const request = findOpenRequest(id)
-  const before = structuredClone(db)
-  work(request)
-  if (path && shared(id)) {
-    try {
-      await server(`/owner/requests/${request.code}/${path}`, body)
-    } catch (error) {
-      Object.assign(db, before)
-      throw error
-    }
-  }
-  persist()
-  notifyChange()
-  return structuredClone(request)
-}
+const changeRequest = (id: string, work: (request: JoinRequest) => void): Promise<JoinRequest> =>
+  change(() => {
+    const request = findOpenRequest(id)
+    work(request)
+    return request
+  })
 
 export const setRequestCheck = (id: string, check: keyof RequestChecks, done: boolean): Promise<JoinRequest> =>
-  changeShared(id, findRequest(id).status === 'New' ? 'status' : null, { status: 'Checking' }, (request) => {
+  changeRequest(id, (request) => {
     request.checks[check] = done
     if (request.status === 'New') request.status = 'Checking'
   })
 
 export const askSchool = async (id: string, question: string): Promise<JoinRequest> => {
-  const request = await changeShared(id, 'questions', { text: question.trim() }, (open) => {
-    // For a request on the server, the message comes back from there.
-    if (!shared(id)) open.messages.push({ id: newId('message'), from: 'owner', text: question.trim(), at: new Date().toISOString() })
+  const request = await changeRequest(id, (open) => {
+    open.messages.push({ id: newId('message'), from: 'owner', text: question.trim(), at: new Date().toISOString() })
     open.status = 'Waiting for school'
   })
-  if (shared(id)) await sync()
-  else previewReply(id)
+  previewReply(id)
   return request
 }
 
@@ -456,7 +377,7 @@ export const addRequestNote = (id: string, text: string): Promise<JoinRequest> =
   })
 
 export const approveRequest = (id: string): Promise<JoinRequest> =>
-  changeShared(id, 'status', { status: 'Approved' }, (request) => {
+  changeRequest(id, (request) => {
     if (!Object.values(request.checks).every(Boolean)) throw new ApiError('Finish the checklist before you approve this school.')
     if (senderBlock(request)) throw new ApiError('This sender is blocked. Undo the block before you approve.')
     const { name, city, phone, email, personName, personPhone, planId, licenseNumber } = request
@@ -468,7 +389,7 @@ export const approveRequest = (id: string): Promise<JoinRequest> =>
 
 /** The school sees the reason. */
 export const declineRequest = (id: string, reason: string): Promise<JoinRequest> =>
-  changeShared(id, 'status', { status: 'Declined', declineReason: reason.trim() }, (request) => {
+  changeRequest(id, (request) => {
     Object.assign(request, { status: 'Declined', decidedAt: new Date().toISOString(), declineReason: reason.trim() })
   })
 
@@ -513,7 +434,7 @@ export const unblockSender = (blockId: string): Promise<void> =>
 function previewReply(id: string) {
   setTimeout(() => {
     const request = db.requests.find((item) => item.id === id)
-    if (request?.status !== 'Waiting for school' || shared(id)) return
+    if (request?.status !== 'Waiting for school') return
     void change(() => {
       request.messages.push({ id: newId('message'), from: 'school', text: 'Sample reply: thank you for your question. Everything on our license is up to date.', at: new Date().toISOString() })
       request.status = 'Checking'

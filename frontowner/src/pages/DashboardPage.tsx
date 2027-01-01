@@ -4,7 +4,6 @@ import { TextLink } from '../components/ui/Link'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Panel } from '../components/ui/Panel'
 import { Loaded } from '../components/ui/States'
-import { ServerNotice } from '../components/ui/ServerNotice'
 import { RequestFlags } from '../components/ui/RequestFlags'
 import { StatusLabel } from '../components/ui/StatusLabel'
 import { trial } from '../data/plans'
@@ -26,7 +25,6 @@ export function DashboardPage() {
         </ButtonLink>
       </PageHeader>
 
-      <ServerNotice />
       <Loaded result={result} label="the dashboard">
         {({ totals, toCheck, toCollect, trialsEnding, schools }) => (
           <div className="space-y-5">

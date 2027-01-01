@@ -74,6 +74,6 @@ export default defineConfig([
 
 ```
 
-## Requests from the home page
+## Sample data
 
-Start the demo server first (see `../demo-server`). Its address is `VITE_SERVER_URL`, by default `http://localhost:4400`.
+The app runs on its own. Every record is in `src/data/sampleData.ts`, and changes are kept in the browser tab only.

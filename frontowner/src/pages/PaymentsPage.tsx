@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { getSchools } from '../api/ownerApi'
-import { OnlinePayments } from '../components/payments/OnlinePayments'
 import { RecordPaymentDialog } from '../components/payments/RecordPaymentDialog'
 import { Button } from '../components/ui/Button'
 import { DataTable, type Column } from '../components/ui/DataTable'
@@ -77,7 +76,6 @@ export function PaymentsPage() {
           )
         }}
       </Loaded>
-      <OnlinePayments />
       {paying && <RecordPaymentDialog school={paying} onClose={() => setPaying(null)} />}
     </>
   )

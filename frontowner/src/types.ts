@@ -61,21 +61,6 @@ export type Payment = {
   reference: string
 }
 
-/** A payment a school started itself. These are Chapa test payments. */
-export type OnlinePayment = {
-  /** The same as the reference, for the table. */
-  id: string
-  reference: string
-  school: string
-  planName: string
-  /** In Birr. */
-  amount: number
-  status: 'Pending' | 'Paid' | 'Failed' | 'Cancelled'
-  createdAt: string
-  paidAt?: string
-  test: boolean
-}
-
 /** What the owner must do before a school can be approved. */
 export type RequestChecks = { license: boolean; phone: boolean; person: boolean }
 

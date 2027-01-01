@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { getRequests } from '../api/ownerApi'
 import { CopyButton } from '../components/ui/CopyButton'
 import { FilterBar, FilterInput } from '../components/ui/Fields'
-import { ServerNotice } from '../components/ui/ServerNotice'
 import { DataTable, type Column } from '../components/ui/DataTable'
 import { TextLink } from '../components/ui/Link'
 import { PageHeader } from '../components/ui/PageHeader'
@@ -71,7 +70,6 @@ export function RequestsPage({ status }: { status: RequestStatus }) {
           current: tab.status === status,
         }))}
       />
-      <ServerNotice />
       <FilterBar>
         <FilterInput label="Search by code or school name" value={search} onChange={setSearch} />
       </FilterBar>
